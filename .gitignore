@@ -12,3 +12,5 @@ data
 model.pth
 *cache*
 .positai
+
+**/*.quarto_ipynb

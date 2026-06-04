@@ -9,8 +9,307 @@
 <link>https://sbloggel.netlify.app/</link>
 <atom:link href="https://sbloggel.netlify.app/index.xml" rel="self" type="application/rss+xml"/>
 <description>Seb&#39;s private blog about statistics and other topics</description>
-<generator>quarto-1.4.553</generator>
-<lastBuildDate>Wed, 06 May 2026 22:00:00 GMT</lastBuildDate>
+<generator>quarto-1.9.38</generator>
+<lastBuildDate>Mon, 18 May 2026 22:00:00 GMT</lastBuildDate>
+<item>
+  <title>Ornstein Uhlenbeck</title>
+  <link>https://sbloggel.netlify.app/posts/2026-05-19-ornstein-uhlenbeck/2026-05-19-ornstein-uhlenbeck.html</link>
+  <description><![CDATA[ 
+
+
+
+
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'tidyverse'</span>)</span>
+<span id="cb1-2"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">'sde'</span>)</span></code></pre></div></div>
+</div>
+<div class="cell">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">sim_ou <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(timepoints, x0, theta) {</span>
+<span id="cb2-2">  timepoints <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, timepoints)</span>
+<span id="cb2-3">  dT <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">diff</span>(timepoints)</span>
+<span id="cb2-4">  X <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">numeric</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">length</span>(timepoints))</span>
+<span id="cb2-5">  X[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>] <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> x0</span>
+<span id="cb2-6">  <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span>(i <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">length</span>(timepoints)) {</span>
+<span id="cb2-7">    X[i] <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">rcOU</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, dT[i <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>], X[i <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>], theta)</span>
+<span id="cb2-8">  }</span>
+<span id="cb2-9">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">return</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">tibble</span>(timepoints, X))</span>
+<span id="cb2-10">}</span>
+<span id="cb2-11"></span>
+<span id="cb2-12">n <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30000</span></span>
+<span id="cb2-13">Theta <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.17</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.3</span>)</span>
+<span id="cb2-14">rr <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sim_ou</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sort</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">runif</span>(n, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, n)), <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">theta =</span> Theta); <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">plot</span>(rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>timepoints, rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>X)</span></code></pre></div></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://sbloggel.netlify.app/posts/2026-05-19-ornstein-uhlenbeck/2026-05-19-ornstein-uhlenbeck_files/figure-html/unnamed-chunk-1-1.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">p_ou <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(rr, theta) {</span>
+<span id="cb3-2">  x <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>X[<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb3-3">  x0 <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>X[<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">nrow</span>(rr)]</span>
+<span id="cb3-4">  Dt <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">diff</span>(rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>timepoints)</span>
+<span id="cb3-5">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">pcOU</span>(x, Dt, x0, theta)</span>
+<span id="cb3-6">}</span>
+<span id="cb3-7"></span>
+<span id="cb3-8"></span>
+<span id="cb3-9"></span>
+<span id="cb3-10">pp <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">p_ou</span>(rr, Theta)</span>
+<span id="cb3-11"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">plot</span>(pp)</span></code></pre></div></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://sbloggel.netlify.app/posts/2026-05-19-ornstein-uhlenbeck/2026-05-19-ornstein-uhlenbeck_files/figure-html/unnamed-chunk-1-2.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">plot</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ecdf</span>(pp))</span></code></pre></div></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="https://sbloggel.netlify.app/posts/2026-05-19-ornstein-uhlenbeck/2026-05-19-ornstein-uhlenbeck_files/figure-html/unnamed-chunk-1-3.png" class="img-fluid figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1">ll_ou <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(rr, theta) {</span>
+<span id="cb5-2">  x <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>X[<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb5-3">  x0 <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>X[<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">nrow</span>(rr)]</span>
+<span id="cb5-4">  Dt <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">diff</span>(rr<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>timepoints)</span>
+<span id="cb5-5">  <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">dcOU</span>(x, Dt, x0, theta, <span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">log =</span> <span class="cn" style="color: #8f5902;
+background-color: null;
+font-style: inherit;">TRUE</span>) <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">|&gt;</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">sum</span>()</span>
+<span id="cb5-6">}</span>
+<span id="cb5-7"></span>
+<span id="cb5-8"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ll_ou</span>(rr, Theta)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] -39438.25</code></pre>
+</div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1">bb <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">optim</span>(<span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>), <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">function</span>(p) {</span>
+<span id="cb7-2">  Theta <span class="ot" style="color: #003B4F;
+background-color: null;
+font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">exp</span>(p[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]), <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">exp</span>(p[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>]))</span>
+<span id="cb7-3">  <span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ll_ou</span>(rr, Theta)</span>
+<span id="cb7-4">} )</span>
+<span id="cb7-5"></span>
+<span id="cb7-6"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">exp</span>(bb<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">$</span>par)</span></code></pre></div></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] 0.1673832 1.2961883</code></pre>
+</div>
+</div>
+
+
+
+ ]]></description>
+  <category>R</category>
+  <guid>https://sbloggel.netlify.app/posts/2026-05-19-ornstein-uhlenbeck/2026-05-19-ornstein-uhlenbeck.html</guid>
+  <pubDate>Mon, 18 May 2026 22:00:00 GMT</pubDate>
+</item>
 <item>
   <title>Likert scale</title>
   <link>https://sbloggel.netlify.app/posts/2026-05-07-likert-scale/2026-05-07-likert-scale.html</link>
@@ -20,7 +319,7 @@
 
 
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
@@ -126,7 +425,7 @@ font-style: inherit;">t.test</span>(rating <span class="sc" style="color: #5E5E5
 background-color: null;
 font-style: inherit;">~</span> group, <span class="at" style="color: #657422;
 background-color: null;
-font-style: inherit;">data =</span> dat)</span></code></pre></div>
+font-style: inherit;">data =</span> dat)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
     Welch Two Sample t-test
@@ -140,7 +439,7 @@ sample estimates:
 mean in group A mean in group B 
             2.7             3.2 </code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Mann-Whitney-U-test:</span></span>
 <span id="cb3-2"><span class="fu" style="color: #4758AB;
@@ -149,7 +448,7 @@ font-style: inherit;">wilcox.test</span>(rating <span class="sc" style="color: #
 background-color: null;
 font-style: inherit;">~</span> group, <span class="at" style="color: #657422;
 background-color: null;
-font-style: inherit;">data =</span> dat)</span></code></pre></div>
+font-style: inherit;">data =</span> dat)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
     Wilcoxon rank sum test with continuity correction
@@ -158,7 +457,7 @@ data:  rating by group
 W = 992, p-value = 0.0692
 alternative hypothesis: true location shift is not equal to 0</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Ordinal (Proportional odds) regression:</span></span>
 <span id="cb5-2">fm <span class="ot" style="color: #003B4F;
@@ -174,7 +473,7 @@ background-color: null;
 font-style: inherit;">data =</span> dat)</span>
 <span id="cb5-3"><span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">summary</span>(fm)</span></code></pre></div>
+font-style: inherit;">summary</span>(fm)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>formula: factor(rating) ~ group
 data:    dat
@@ -325,10 +624,11 @@ Threshold coefficients:
 
 <p>https://chatgpt.com/share/69cb923e-49d8-8384-b1a2-ac1827402412</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">logistic_map <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">logistic_map <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(x0, r, n) {</span>
 <span id="cb1-2">  result <span class="ot" style="color: #003B4F;
 background-color: null;
@@ -346,8 +646,10 @@ background-color: null;
 font-style: inherit;">&lt;-</span> x0</span>
 <span id="cb1-4">  <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
@@ -432,7 +734,7 @@ font-style: inherit;">c</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>))</span></code></pre></div>
+font-style: inherit;">1</span>))</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -442,10 +744,11 @@ font-style: inherit;">1</span>))</span></code></pre></div>
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">logistic_map <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">logistic_map <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(x0, r, n) {</span>
 <span id="cb2-2">  result <span class="ot" style="color: #003B4F;
 background-color: null;
@@ -463,8 +766,10 @@ background-color: null;
 font-style: inherit;">&lt;-</span> x0</span>
 <span id="cb2-4">  <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
@@ -517,6 +822,7 @@ font-style: inherit;"># function</span></span>
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(x) r <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">*</span> x <span class="sc" style="color: #5E5E5E;
@@ -587,8 +893,10 @@ background-color: null;
 font-style: inherit;"># cobweb</span></span>
 <span id="cb2-24"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
@@ -631,7 +939,7 @@ background-color: null;
 font-style: inherit;">col =</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"red"</span>)</span>
-<span id="cb2-30">}</span></code></pre></div>
+<span id="cb2-30">}</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -668,7 +976,7 @@ font-style: inherit;">"red"</span>)</span>
 <li>English wikipedia: <a href="https://en.wikipedia.org/wiki/Wiener_process">Link</a></li>
 </ul>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">delta_x <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">delta_x <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -686,7 +994,7 @@ background-color: null;
 font-style: inherit;">0</span>, delta_x))</span>
 <span id="cb1-3"><span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">plot</span>(x)</span></code></pre></div>
+font-style: inherit;">plot</span>(x)</span></code></pre></div></div>
 </div>
 </section>
 <section id="ornsteinuhlenbeck-process" class="level2">
@@ -703,7 +1011,7 @@ font-style: inherit;">plot</span>(x)</span></code></pre></div>
 <section id="simulating-an-auto-correlated-time-series" class="level2">
 <h2 class="anchored" data-anchor-id="simulating-an-auto-correlated-time-series">Simulating an auto-correlated time series</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">n <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">n <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
 background-color: null;
@@ -764,8 +1072,10 @@ font-style: inherit;">sd =</span> sig_v)</span>
 <span id="cb2-13"></span>
 <span id="cb2-14"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span>(i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">2</span><span class="sc" style="color: #5E5E5E;
@@ -863,7 +1173,7 @@ background-color: null;
 font-style: inherit;">sd</span>(u)</span>
 <span id="cb2-25"><span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">sd</span>(v)</span></code></pre></div>
+font-style: inherit;">sd</span>(v)</span></code></pre></div></div>
 </div>
 </section>
 <section id="challenge" class="level2">
@@ -879,7 +1189,7 @@ font-style: inherit;">sd</span>(v)</span></code></pre></div>
 <h2 class="anchored" data-anchor-id="ornsteinuhlenbeck-process-1">Ornstein–Uhlenbeck process</h2>
 <p>Long chatGPT dialogue that contains the code to calculate the likelihood if the error terms are generated by an Ornstein-Uhlenbeck process.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">sigma <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">sigma <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> .<span class="dv" style="color: #AD0000;
 background-color: null;
@@ -915,8 +1225,10 @@ background-color: null;
 font-style: inherit;">1e5</span></span>
 <span id="cb3-5"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">2</span><span class="sc" style="color: #5E5E5E;
@@ -953,7 +1265,7 @@ font-style: inherit;">plot</span>(y, <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">type =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'l'</span>)</span></code></pre></div>
+font-style: inherit;">'l'</span>)</span></code></pre></div></div>
 </div>
 </section>
 <section id="calculate-likelihood-for-ornstein-uhlenbeck-process-generated-residuals" class="level2">
@@ -985,7 +1297,7 @@ font-style: inherit;">'l'</span>)</span></code></pre></div>
 
 
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
@@ -994,7 +1306,7 @@ font-style: inherit;">1</span>)</span>
 background-color: null;
 font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'tidyverse'</span>)</span></code></pre></div>
+font-style: inherit;">'tidyverse'</span>)</span></code></pre></div></div>
 </div>
 
 
@@ -1080,20 +1392,21 @@ font-style: inherit;">'tidyverse'</span>)</span></code></pre></div>
 <section id="simulation" class="level2">
 <h2 class="anchored" data-anchor-id="simulation">Simulation</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(tidyverse)</span>
 <span id="cb1-2"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
+font-style: inherit;">1</span>)</span></code></pre></div></div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">simulate_moran <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">simulate_moran <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(n, t_max, record_at) {</span>
 <span id="cb2-2">  current_state <span class="ot" style="color: #003B4F;
 background-color: null;
@@ -1123,6 +1436,7 @@ background-color: null;
 font-style: inherit;"># recording counter</span></span>
 <span id="cb2-6">  <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">while</span>(i <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">&lt;=</span> t_max <span class="sc" style="color: #5E5E5E;
@@ -1138,6 +1452,7 @@ background-color: null;
 font-style: inherit;">1</span>) {</span>
 <span id="cb2-7">    <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">if</span>(record_at[j] <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">==</span> i) {</span>
@@ -1317,7 +1632,7 @@ font-style: inherit;">'Time'</span>, <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">y =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'Contribution'</span>)</span></code></pre></div>
+font-style: inherit;">'Contribution'</span>)</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -1350,7 +1665,7 @@ font-style: inherit;">'Contribution'</span>)</span></code></pre></div>
 <section id="simulate-some-data" class="level2">
 <h2 class="anchored" data-anchor-id="simulate-some-data">Simulate some data</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">n <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">n <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
 background-color: null;
@@ -1410,13 +1725,13 @@ font-style: inherit;">rbinom</span>(n <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">*</span> p, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>, p)</span></code></pre></div>
+font-style: inherit;">1</span>, p)</span></code></pre></div></div>
 </div>
 </section>
 <section id="fit-a-model" class="level2">
 <h2 class="anchored" data-anchor-id="fit-a-model">Fit a model</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">fm1 <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1">fm1 <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -1437,20 +1752,20 @@ font-style: inherit;">~</span> X2, <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">family =</span> <span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">binomial</span>())</span></code></pre></div>
+font-style: inherit;">binomial</span>())</span></code></pre></div></div>
 </div>
 </section>
 <section id="partial-residual-plots" class="level2">
 <h2 class="anchored" data-anchor-id="partial-residual-plots">Partial residual plots</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(faraway)</span>
 <span id="cb3-2"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">prplot</span>(fm1, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
+font-style: inherit;">1</span>)</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -1458,7 +1773,7 @@ font-style: inherit;">1</span>)</span></code></pre></div>
 </figure>
 </div>
 </div>
-<div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1">prplot</span></code></pre></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1">prplot</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>function (g, i) 
 {
@@ -1474,11 +1789,11 @@ font-style: inherit;">1</span>)</span></code></pre></div>
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'tidyverse'</span>)</span></code></pre></div>
+font-style: inherit;">'tidyverse'</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 ✔ dplyr     1.1.4     ✔ readr     2.1.5
@@ -1491,10 +1806,11 @@ font-style: inherit;">'tidyverse'</span>)</span></code></pre></div>
 ✖ dplyr::lag()    masks stats::lag()
 ℹ Use the conflicted package (&lt;http://conflicted.r-lib.org/&gt;) to force all conflicts to become errors</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1">prplot2 <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1">prplot2 <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span> (g, i) </span>
 <span id="cb8-2">{</span>
 <span id="cb8-3">    xl <span class="ot" style="color: #003B4F;
@@ -1571,7 +1887,7 @@ font-style: inherit;">geom_smooth</span>()</span>
 background-color: null;
 font-style: inherit;">prplot2</span>(fm1, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
+font-style: inherit;">1</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>`geom_smooth()` using method = 'gam' and formula = 'y ~ s(x, bs = "cs")'</code></pre>
 </div>
@@ -1582,11 +1898,11 @@ font-style: inherit;">1</span>)</span></code></pre></div>
 </figure>
 </div>
 </div>
-<div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">prplot2</span>(fm2, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
+font-style: inherit;">1</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>`geom_smooth()` using method = 'gam' and formula = 'y ~ s(x, bs = "cs")'</code></pre>
 </div>
@@ -1602,9 +1918,9 @@ font-style: inherit;">1</span>)</span></code></pre></div>
 <section id="binned-plot" class="level2">
 <h2 class="anchored" data-anchor-id="binned-plot">Binned plot</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">library</span>(arm)</span></code></pre></div>
+font-style: inherit;">library</span>(arm)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Loading required package: MASS</code></pre>
 </div>
@@ -1648,7 +1964,7 @@ Attaching package: 'arm'</code></pre>
 
     fround, logit, pfround</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb24" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">binnedplot</span>(<span class="fu" style="color: #4758AB;
 background-color: null;
@@ -1658,7 +1974,7 @@ font-style: inherit;">residuals</span>(fm1, <span class="at" style="color: #6574
 background-color: null;
 font-style: inherit;">type =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">"response"</span>))</span></code></pre></div>
+font-style: inherit;">"response"</span>))</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -1666,7 +1982,7 @@ font-style: inherit;">"response"</span>))</span></code></pre></div>
 </figure>
 </div>
 </div>
-<div class="sourceCode cell-code" id="cb25" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">binnedplot</span>(<span class="fu" style="color: #4758AB;
 background-color: null;
@@ -1676,7 +1992,7 @@ font-style: inherit;">residuals</span>(fm2, <span class="at" style="color: #6574
 background-color: null;
 font-style: inherit;">type =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">"response"</span>))</span></code></pre></div>
+font-style: inherit;">"response"</span>))</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -1703,7 +2019,7 @@ font-style: inherit;">"response"</span>))</span></code></pre></div>
 
 
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
@@ -1816,7 +2132,7 @@ font-style: inherit;">family =</span> <span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">binomial</span>(), <span class="at" style="color: #657422;
 background-color: null;
-font-style: inherit;">data =</span> dat))</span></code></pre></div>
+font-style: inherit;">data =</span> dat))</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:  glm(formula = y ~ slope + under_threshold, family = binomial(), 
@@ -1830,9 +2146,9 @@ Degrees of Freedom: 999999 Total (i.e. Null);  999997 Residual
 Null Deviance:      1386000 
 Residual Deviance: 1386000  AIC: 1386000</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">summary</span>(fm)</span></code></pre></div>
+font-style: inherit;">summary</span>(fm)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
@@ -1889,7 +2205,7 @@ Number of Fisher Scoring iterations: 3</code></pre>
 </ul></li>
 </ul>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Number of individuals:</span></span>
 <span id="cb1-2">n <span class="ot" style="color: #003B4F;
@@ -1973,13 +2289,13 @@ font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">rbinom</span>(n, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>, p)</span></code></pre></div>
+font-style: inherit;">1</span>, p)</span></code></pre></div></div>
 </div>
 </section>
 <section id="fit-a-model" class="level2">
 <h2 class="anchored" data-anchor-id="fit-a-model">Fit a model</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># fit a model with all predictors on linear scale:</span></span>
 <span id="cb2-2">fm_all_linear <span class="ot" style="color: #003B4F;
@@ -2007,19 +2323,20 @@ font-style: inherit;">~</span> X2, <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">family =</span> <span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">binomial</span>())</span></code></pre></div>
+font-style: inherit;">binomial</span>())</span></code></pre></div></div>
 </div>
 </section>
 <section id="partial-residual-plots" class="level2">
 <h2 class="anchored" data-anchor-id="partial-residual-plots">Partial residual plots</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Function `prplot` slightly modified from package `faraway`:</span></span>
 <span id="cb3-2">prplot2 <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span> (g, i) </span>
 <span id="cb3-3">{</span>
 <span id="cb3-4">    xl <span class="ot" style="color: #003B4F;
@@ -2090,10 +2407,10 @@ background-color: null;
 font-style: inherit;">+</span> <span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">geom_smooth</span>()</span>
-<span id="cb3-10">}</span></code></pre></div>
+<span id="cb3-10">}</span></code></pre></div></div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># If you fit the inadequate model with also a linear relation for the first </span></span>
 <span id="cb4-2"><span class="co" style="color: #5E5E5E;
@@ -2103,7 +2420,7 @@ font-style: inherit;"># predictor, you see a characteristic pattern in the resid
 background-color: null;
 font-style: inherit;">prplot2</span>(fm_all_linear, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
+font-style: inherit;">1</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>`geom_smooth()` using method = 'gam' and formula = 'y ~ s(x, bs = "cs")'</code></pre>
 </div>
@@ -2114,14 +2431,14 @@ font-style: inherit;">1</span>)</span></code></pre></div>
 </figure>
 </div>
 </div>
-<div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># If you fit the "true" model there is no such pattern:</span></span>
 <span id="cb6-2"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">prplot2</span>(fm_first_quadratic, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
+font-style: inherit;">1</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>`geom_smooth()` using method = 'gam' and formula = 'y ~ s(x, bs = "cs")'</code></pre>
 </div>
@@ -2140,9 +2457,9 @@ font-style: inherit;">1</span>)</span></code></pre></div>
 <li>You can also see it via <code>binnedplot</code>:</li>
 </ul>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">library</span>(arm)</span></code></pre></div>
+font-style: inherit;">library</span>(arm)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Loading required package: MASS</code></pre>
 </div>
@@ -2177,7 +2494,7 @@ arm (Version 1.14-4, built: 2024-4-1)</code></pre>
 <div class="cell-output cell-output-stderr">
 <pre><code>Working directory is /Users/seb/Documents/Projects/00_websites/sbloggel/posts/2025-06-19-model-diagnostics-in-logistic-regression</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">binnedplot</span>(<span class="fu" style="color: #4758AB;
 background-color: null;
@@ -2187,7 +2504,7 @@ font-style: inherit;">residuals</span>(fm_all_linear, <span class="at" style="co
 background-color: null;
 font-style: inherit;">type =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">"response"</span>))</span></code></pre></div>
+font-style: inherit;">"response"</span>))</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -2195,7 +2512,7 @@ font-style: inherit;">"response"</span>))</span></code></pre></div>
 </figure>
 </div>
 </div>
-<div class="sourceCode cell-code" id="cb19" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">binnedplot</span>(<span class="fu" style="color: #4758AB;
 background-color: null;
@@ -2205,7 +2522,7 @@ font-style: inherit;">residuals</span>(fm_first_quadratic, <span class="at" styl
 background-color: null;
 font-style: inherit;">type =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">"response"</span>))</span></code></pre></div>
+font-style: inherit;">"response"</span>))</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -2232,7 +2549,7 @@ font-style: inherit;">"response"</span>))</span></code></pre></div>
 
 
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># i: row of Zahlenmauer</span></span>
 <span id="cb1-2"><span class="co" style="color: #5E5E5E;
@@ -2243,6 +2560,7 @@ font-style: inherit;"># j: j-th entry of Zahlenmauer</span></span>
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(i, j) {</span>
 <span id="cb1-5">  ii <span class="ot" style="color: #003B4F;
 background-color: null;
@@ -2251,6 +2569,7 @@ background-color: null;
 font-style: inherit;">0</span></span>
 <span id="cb1-6">  <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">if</span>(i <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">&gt;</span> <span class="dv" style="color: #AD0000;
@@ -2283,6 +2602,7 @@ font-style: inherit;">+</span> j)</span>
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(ii) {</span>
 <span id="cb1-13">  i <span class="ot" style="color: #003B4F;
 background-color: null;
@@ -2327,14 +2647,15 @@ font-style: inherit;">c</span>(i, j))</span>
 background-color: null;
 font-style: inherit;">ii_to_i_j</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">8</span>)</span></code></pre></div>
+font-style: inherit;">8</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 4 2</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">plot_zahlenmauer <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1">plot_zahlenmauer <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>() {</span>
 <span id="cb3-2">  <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -2410,8 +2731,10 @@ background-color: null;
 font-style: inherit;">TRUE</span>)</span>
 <span id="cb3-8"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> (n <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
@@ -2490,8 +2813,10 @@ background-color: null;
 font-style: inherit;">0</span></span>
 <span id="cb3-16"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span>(i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> n<span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">:</span><span class="dv" style="color: #AD0000;
@@ -2518,6 +2843,7 @@ font-style: inherit;">+</span> i</span>
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(x) {</span>
 <span id="cb3-23">  (x[<span class="sc" style="color: #5E5E5E;
 background-color: null;
@@ -2553,8 +2879,10 @@ font-style: inherit;">by =</span> w))</span>
 <span id="cb3-30"></span>
 <span id="cb3-31"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> n<span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">:</span><span class="dv" style="color: #AD0000;
@@ -2599,8 +2927,10 @@ font-style: inherit;">avg</span>(x)</span>
 <span id="cb3-38"></span>
 <span id="cb3-39"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span>(i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
@@ -2609,7 +2939,7 @@ font-style: inherit;">:</span><span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">10</span>) <span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">plot_zahlenmauer</span>()</span></code></pre></div>
+font-style: inherit;">plot_zahlenmauer</span>()</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -2680,7 +3010,7 @@ font-style: inherit;">plot_zahlenmauer</span>()</span></code></pre></div>
 </figure>
 </div>
 </div>
-<div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">pdf</span>(<span class="st" style="color: #20794D;
 background-color: null;
@@ -2691,8 +3021,10 @@ background-color: null;
 font-style: inherit;">'A4'</span>)</span>
 <span id="cb4-2"><span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span>(i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
@@ -2706,7 +3038,7 @@ font-style: inherit;">plot_zahlenmauer</span>()</span>
 <span id="cb4-4">}</span>
 <span id="cb4-5"><span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">dev.off</span>()</span></code></pre></div>
+font-style: inherit;">dev.off</span>()</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>quartz_off_screen 
                 2 </code></pre>
@@ -2765,7 +3097,7 @@ font-style: inherit;">dev.off</span>()</span></code></pre></div>
 <section id="simulate-data" class="level2">
 <h2 class="anchored" data-anchor-id="simulate-data">Simulate data</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
@@ -2822,13 +3154,13 @@ font-style: inherit;">as.data.frame</span>(X)</span>
 background-color: null;
 font-style: inherit;">$</span>y <span class="ot" style="color: #003B4F;
 background-color: null;
-font-style: inherit;">&lt;-</span> y</span></code></pre></div>
+font-style: inherit;">&lt;-</span> y</span></code></pre></div></div>
 </div>
 </section>
 <section id="step-by-step" class="level2">
 <h2 class="anchored" data-anchor-id="step-by-step">Step by step</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Create parameter population:</span></span>
 <span id="cb2-2">k <span class="ot" style="color: #003B4F;
@@ -2857,7 +3189,7 @@ font-style: inherit;"># Predict for first population:</span></span>
 background-color: null;
 font-style: inherit;">%*%</span> P[, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>]</span></code></pre></div>
+font-style: inherit;">1</span>]</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>           [,1]
 [1,] -2.6923821
@@ -2866,12 +3198,12 @@ font-style: inherit;">1</span>]</span></code></pre></div>
 [4,] -0.7271242
 [5,] -1.9068247</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Predict for all populations:</span></span>
 <span id="cb4-2">X <span class="sc" style="color: #5E5E5E;
 background-color: null;
-font-style: inherit;">%*%</span> P</span></code></pre></div>
+font-style: inherit;">%*%</span> P</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>           [,1]       [,2]       [,3]       [,4]        [,5]        [,6]
 [1,] -2.6923821 -0.0364105  1.6766805  3.6372388 -0.75769629  2.55864211
@@ -2880,14 +3212,14 @@ font-style: inherit;">%*%</span> P</span></code></pre></div>
 [4,] -0.7271242 -0.6415608  0.7350531  0.1902818 -0.35503138  0.83636691
 [5,] -1.9068247  0.3473681 -0.6325051 -0.9800653 -0.11743395  0.18277684</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Residuals for all populations:</span></span>
 <span id="cb6-2">X <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">%*%</span> P <span class="sc" style="color: #5E5E5E;
 background-color: null;
-font-style: inherit;">-</span> y</span></code></pre></div>
+font-style: inherit;">-</span> y</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>           [,1]       [,2]       [,3]       [,4]       [,5]       [,6]
 [1,] -4.4706386 -1.8146670 -0.1015760  1.8589823 -2.5359527  0.7803857
@@ -2896,13 +3228,14 @@ font-style: inherit;">-</span> y</span></code></pre></div>
 [4,] -1.2890299 -1.2034664  0.1731474 -0.3716238 -0.9169370  0.2744612
 [5,] -0.6160802  1.6381126  0.6582395  0.3106793  1.1733106  1.4735214</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Define function to calc RSS:</span></span>
 <span id="cb8-2">calc_RSS <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(X, y, P) {</span>
 <span id="cb8-3">  <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -2926,11 +3259,11 @@ font-style: inherit;"># Calc RSS:</span></span>
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">calc_RSS</span>(X, y, P))</span></code></pre></div>
+font-style: inherit;">calc_RSS</span>(X, y, P))</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 22.7957041 22.2541658  0.5211913  8.6745785 12.9289711  5.3800447</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># determine indices of better half of population:</span></span>
 <span id="cb10-2">(ii <span class="ot" style="color: #003B4F;
@@ -2945,11 +3278,11 @@ font-style: inherit;">:</span>(k <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">2</span>)])</span></code></pre></div>
+font-style: inherit;">2</span>)])</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 3 6 4</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># select better half and replicate:</span></span>
 <span id="cb12-2">(P <span class="ot" style="color: #003B4F;
@@ -2960,14 +3293,14 @@ font-style: inherit;">rep</span>(ii, <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">each =</span> <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">2</span>)])</span></code></pre></div>
+font-style: inherit;">2</span>)])</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>           [,1]       [,2]       [,3]       [,4]        [,5]        [,6]
 [1,]  0.4179416  0.4179416  1.1000254  1.1000254  0.38767161  0.38767161
 [2,]  1.3586796  1.3586796  0.7631757  0.7631757 -0.05380504 -0.05380504
 [3,] -0.1027877 -0.1027877 -0.1645236 -0.1645236 -1.37705956 -1.37705956</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># mutate population:</span></span>
 <span id="cb14-2">(P <span class="ot" style="color: #003B4F;
@@ -2982,7 +3315,7 @@ font-style: inherit;">length</span>(P), <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">sdlog =</span> <span class="fl" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">0.05</span>))</span></code></pre></div>
+font-style: inherit;">0.05</span>))</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>           [,1]       [,2]       [,3]       [,4]        [,5]        [,6]
 [1,]  0.4126804  0.4037936  1.1431183  1.1221411  0.36638711  0.38061849
@@ -2996,7 +3329,7 @@ font-style: inherit;">0.05</span>))</span></code></pre></div>
 <section id="put-algorithm-in-a-function" class="level3">
 <h3 class="anchored" data-anchor-id="put-algorithm-in-a-function">Put algorithm in a function</h3>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">#' Genetic Algorithm Optimizer</span></span>
 <span id="cb16-2"><span class="co" style="color: #5E5E5E;
@@ -3054,6 +3387,7 @@ font-style: inherit;">#' This function applies a genetic algorithm to optimize p
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(X, y, k, </span>
 <span id="cb16-20">                                        <span class="at" style="color: #657422;
 background-color: null;
@@ -3086,8 +3420,10 @@ background-color: null;
 font-style: inherit;">length =</span> m)</span>
 <span id="cb16-23">  <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> (i <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
@@ -3148,7 +3484,7 @@ background-color: null;
 font-style: inherit;">P =</span> P, <span class="at" style="color: #657422;
 background-color: null;
 font-style: inherit;">rss_history =</span> rss_history)</span>
-<span id="cb16-33">}</span></code></pre></div>
+<span id="cb16-33">}</span></code></pre></div></div>
 </div>
 </section>
 <section id="run-algorithm" class="level3">
@@ -3162,7 +3498,7 @@ font-style: inherit;">rss_history =</span> rss_history)</span>
 </ul></li>
 </ul>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb17" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1">sol <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1">sol <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -3211,7 +3547,7 @@ font-style: inherit;">'RSS on log scale'</span>, </span>
 background-color: null;
 font-style: inherit;">xlab =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'Iteration'</span>)</span></code></pre></div>
+font-style: inherit;">'Iteration'</span>)</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -3219,7 +3555,7 @@ font-style: inherit;">'Iteration'</span>)</span></code></pre></div>
 </figure>
 </div>
 </div>
-<div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb18" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># Comparing the results of linear model solution and genetic algorithm</span></span>
 <span id="cb18-2"><span class="co" style="color: #5E5E5E;
@@ -3253,7 +3589,7 @@ font-style: inherit;">genetic_algorithm_solution =</span> sol<span class="sc" st
 background-color: null;
 font-style: inherit;">$</span>P[, <span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>]) </span></code></pre></div>
+font-style: inherit;">1</span>]) </span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>   analytic_solution genetic_algorithm_solution
 V1        0.09093336               -0.005674275
@@ -3283,11 +3619,11 @@ V3       -0.41057390               -0.459881868</code></pre>
 
 
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'tidyverse'</span>)</span></code></pre></div>
+font-style: inherit;">'tidyverse'</span>)</span></code></pre></div></div>
 </div>
 <section id="profiling-in-r" class="level2">
 <h2 class="anchored" data-anchor-id="profiling-in-r">Profiling in R</h2>
@@ -3297,7 +3633,7 @@ font-style: inherit;">'tidyverse'</span>)</span></code></pre></div>
 <section id="for-example" class="level3">
 <h3 class="anchored" data-anchor-id="for-example">For example</h3>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
 background-color: null;
@@ -3339,7 +3675,7 @@ background-color: null;
 font-style: inherit;">col =</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"red"</span>)</span>
-<span id="cb2-9">})</span></code></pre></div>
+<span id="cb2-9">})</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -3353,7 +3689,7 @@ font-style: inherit;">"red"</span>)</span>
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">profvis</span>({</span>
 <span id="cb3-2">  <span class="fu" style="color: #4758AB;
@@ -3376,7 +3712,7 @@ background-color: null;
 font-style: inherit;">rnorm</span>(<span class="fl" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1e8</span>)</span>
-<span id="cb3-6">})</span></code></pre></div>
+<span id="cb3-6">})</span></code></pre></div></div>
 <div class="cell-output-display">
 <div class="profvis html-widget html-fill-item" id="htmlwidget-7a77b016291093be8bdc" style="width:100%;height:600px;"></div>
 <script type="application/json" data-for="htmlwidget-7a77b016291093be8bdc">{"x":{"message":{"prof":{"time":[1,2,3,3,4,4,5,5,6,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,32,33,33,34,34,35,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283],"depth":[1,1,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,2,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"label":["rnorm","rnorm","<GC>","rnorm","<GC>","rnorm","<GC>","rnorm","<GC>","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","<GC>","rnorm","<GC>","rnorm","<GC>","rnorm","<GC>","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm","rnorm"],"filenum":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"linenum":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"memalloc":[25.47499847412109,25.47499847412109,17.07785034179688,17.07785034179688,17.07784271240234,17.07784271240234,17.07784271240234,17.07784271240234,17.07784271240234,17.07784271240234,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,93.37162780761719,17.07768249511719,17.07768249511719,17.07768249511719,17.07768249511719,17.07768249511719,17.07768249511719,17.07768249511719,17.07768249511719,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172,780.0171356201172],"meminc":[0,0,-8.397148132324219,0,-7.62939453125e-06,0,0,0,0,0,76.29378509521484,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-76.2939453125,0,0,0,0,0,0,0,762.939453125,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"filename":[null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null]},"interval":10,"files":[],"prof_output":"/var/folders/jl/yt17k74x37l_mv93mfg5h7n00000gn/T//Rtmp35m4YW/filec5c26242d545.prof","highlight":{"output":["^output\\$"],"gc":["^<GC>$"],"stacktrace":["^\\.\\.stacktraceo(n|ff)\\.\\.$"]},"split":"h"}},"evals":[],"jsHooks":[]}</script>
@@ -3401,7 +3737,7 @@ font-style: inherit;">1e8</span>)</span>
 
 
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
 background-color: null;
@@ -3435,12 +3771,12 @@ font-style: inherit;">'/Users/seb/.juliaup/bin/'</span>)</span>
 background-color: null;
 font-style: inherit;">set.seed</span>(<span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">1</span>)</span></code></pre></div>
+font-style: inherit;">1</span>)</span></code></pre></div></div>
 </div>
 <section id="r" class="level2">
 <h2 class="anchored" data-anchor-id="r">R</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
 background-color: null;
@@ -3545,6 +3881,7 @@ font-style: inherit;">110</span>)</span>
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>(time, state, parameters) {</span>
 <span id="cb2-23">  <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -3634,6 +3971,7 @@ font-style: inherit;">c</span>(dX, dY, dZ)))</span>
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span>() {</span>
 <span id="cb2-32">  <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -3675,7 +4013,7 @@ font-style: inherit;">parms =</span> p)</span>
 background-color: null;
 font-style: inherit;">microbenchmark</span>(<span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">sim_cml</span>())</span></code></pre></div>
+font-style: inherit;">sim_cml</span>())</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Warning in microbenchmark(sim_cml()): less accurate nanosecond times to avoid
 potential integer overflows</code></pre>
@@ -3685,7 +4023,7 @@ potential integer overflows</code></pre>
       expr     min       lq     mean   median       uq      max neval
  sim_cml() 7.43535 7.783214 8.529941 7.926489 8.405492 20.33387   100</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1">sim_result <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1">sim_result <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fu" style="color: #4758AB;
 background-color: null;
@@ -3733,7 +4071,7 @@ font-style: inherit;">scale_y_continuous</span>(<span class="at" style="color: #
 background-color: null;
 font-style: inherit;">trans =</span> <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'log10'</span>)</span></code></pre></div>
+font-style: inherit;">'log10'</span>)</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -3746,7 +4084,7 @@ font-style: inherit;">'log10'</span>)</span></code></pre></div>
 <section id="python" class="level2">
 <h2 class="anchored" data-anchor-id="python">Python</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><span class="im" style="color: #00769E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
 background-color: null;
@@ -3825,6 +4163,7 @@ font-style: inherit;">101</span>)</span>
 <span id="cb6-11"></span>
 <span id="cb6-12"><span class="kw" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">def</span> deriv(y, t, <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">*</span>params):</span>
@@ -3903,13 +4242,16 @@ background-color: null;
 font-style: inherit;">*</span> Z</span>
 <span id="cb6-18">  <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">return</span> dX, dY, dZ</span>
 <span id="cb6-19"></span>
 <span id="cb6-20"><span class="kw" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">def</span> sim_cml():</span>
 <span id="cb6-21">  <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">return</span> odeint(deriv, y0, t, args<span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span>p)</span>
@@ -3967,13 +4309,13 @@ font-style: inherit;">*</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">1000</span>, <span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'ms'</span>)</span></code></pre></div>
+font-style: inherit;">'ms'</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Mean: 4.1981229196244385 ms
 Min:  4.056500001752283 ms
 Max:  5.0466249958844855 ms</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1">sol <span class="op" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1">sol <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> sim_cml()</span>
 <span id="cb8-2"></span>
@@ -4049,7 +4391,7 @@ background-color: null;
 font-style: inherit;">=</span> <span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">'Compartment'</span>)</span>
-<span id="cb8-17">)</span></code></pre></div>
+<span id="cb8-17">)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;string&gt;:3: FutureWarning: Using repr(plot) to draw and show the plot figure is deprecated and will be removed in a future version. Use plot.show().
 &lt;Figure Size: (640 x 480)&gt;</code></pre>
@@ -4066,7 +4408,7 @@ font-style: inherit;">'Compartment'</span>)</span>
 <section id="julia" class="level2">
 <h2 class="anchored" data-anchor-id="julia">Julia</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><span class="im" style="color: #00769E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb10-1"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">using</span> <span class="bu" style="color: null;
 background-color: null;
@@ -4085,6 +4427,7 @@ font-style: inherit;">BenchmarkTools</span></span>
 <span id="cb10-5"></span>
 <span id="cb10-6"><span class="kw" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">function</span> <span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">cml_model!</span>(du, u, p, t)</span>
@@ -4171,11 +4514,12 @@ background-color: null;
 font-style: inherit;">*</span> Z</span>
 <span id="cb10-12">    <span class="kw" style="color: #003B4F;
 background-color: null;
-font-style: inherit;">end</span></span></code></pre></div>
+font-weight: bold;
+font-style: inherit;">end</span></span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>cml_model! (generic function with 1 method)</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode julia code-with-copy"><code class="sourceCode julia"><span id="cb12-1"></span>
 <span id="cb12-2">p <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">=</span> [<span class="fl" style="color: #AD0000;
@@ -4309,7 +4653,7 @@ font-style: inherit;">=</span><span class="st" style="color: #20794D;
 background-color: null;
 font-style: inherit;">"Z"</span>, color<span class="op" style="color: #5E5E5E;
 background-color: null;
-font-style: inherit;">=:</span>green)</span></code></pre></div>
+font-style: inherit;">=:</span>green)</span></code></pre></div></div>
 <div class="cell-output-display">
 <div>
 <figure class="figure">
@@ -4322,22 +4666,22 @@ font-style: inherit;">=:</span>green)</span></code></pre></div>
 <section id="accessing-python-and-julia-results-from-r" class="level2">
 <h2 class="anchored" data-anchor-id="accessing-python-and-julia-results-from-r">Accessing Python and Julia results from R</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">julia_eval</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'sol'</span>)</span></code></pre></div>
+font-style: inherit;">'sol'</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Julia Object of type ODESolution{Float64, 2, Vector{Vector{Float64}}, Nothing, Nothing, Vector{Float64}, Vector{Vector{Vector{Float64}}}, Nothing, ODEProblem{Vector{Float64}, Tuple{Float64, Float64}, true, Vector{Float64}, ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}, Base.Pairs{Symbol, Union{}, Tuple{}, @NamedTuple{}}, SciMLBase.StandardODEProblem}, Tsit5{typeof(OrdinaryDiffEqCore.trivial_limiter!), typeof(OrdinaryDiffEqCore.trivial_limiter!), Static.False}, OrdinaryDiffEqCore.InterpolationData{ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}, Vector{Vector{Float64}}, Vector{Float64}, Vector{Vector{Vector{Float64}}}, Nothing, OrdinaryDiffEqTsit5.Tsit5Cache{Vector{Float64}, Vector{Float64}, Vector{Float64}, typeof(OrdinaryDiffEqCore.trivial_limiter!), typeof(OrdinaryDiffEqCore.trivial_limiter!), Static.False}, Nothing}, SciMLBase.DEStats, Nothing, Nothing, Nothing, Nothing}.
 ODESolution{Float64, 2, Vector{Vector{Float64}}, Nothing, Nothing, Vector{Float64}, Vector{Vector{Vector{Float64}}}, Nothing, ODEProblem{Vector{Float64}, Tuple{Float64, Float64}, true, Vector{Float64}, ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}, Base.Pairs{Symbol, Union{}, Tuple{}, @NamedTuple{}}, SciMLBase.StandardODEProblem}, Tsit5{typeof(OrdinaryDiffEqCore.trivial_limiter!), typeof(OrdinaryDiffEqCore.trivial_limiter!), Static.False}, OrdinaryDiffEqCore.InterpolationData{ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}, Vector{Vector{Float64}}, Vector{Float64}, Vector{Vector{Vector{Float64}}}, Nothing, OrdinaryDiffEqTsit5.Tsit5Cache{Vector{Float64}, Vector{Float64}, Vector{Float64}, typeof(OrdinaryDiffEqCore.trivial_limiter!), typeof(OrdinaryDiffEqCore.trivial_limiter!), Static.False}, Nothing}, SciMLBase.DEStats, Nothing, Nothing, Nothing, Nothing}([[1.110861e6, 181818.0, 110.0], [1.110320736566853e6, 168557.46485009938, 110.16948075019477], [1.106604807122799e6, 147930.6736426544, 110.86413791256679], [1.0985502257877742e6, 129922.17793934005, 112.14710598658381], [1.0849447420207812e6, 114854.25878911797, 114.07861937121608], [1.0659524918309492e6, 103632.89845680301, 116.4287194900375], [1.0414097160974556e6, 95491.2696527296, 118.95387965333855], [1.0117865569064613e6, 89602.2173886478, 121.36138343767911], [976971.3210188394, 84964.7827643776, 123.5390908950952], [936853.1488760669, 80820.68807108115, 125.53689843431981]  …  [1931.795999343364, 164.77759051525908, 247.482912612217], [1747.2122451058158, 149.47894570067874, 213.30138804354806], [1577.9094120811105, 135.24605811222523, 190.8428591029721], [1420.8250712004283, 121.94119782679975, 174.4440136673766], [1275.1125119327376, 109.54339564821882, 161.789467826988], [1141.0859801641143, 98.10483134356895, 151.76725898165475], [1018.6297702717881, 87.6305804287386, 143.68857928149185], [907.5294228361369, 78.11186351530466, 137.0986758111222], [807.4300138809123, 69.52471450631812, 131.67736341259743], [740.863326069274, 63.80814245772568, 128.27128458701765]], nothing, nothing, [0.0, 0.11079030912404289, 0.327889514741159, 0.5931413440753226, 0.9248865770794376, 1.3166019105075957, 1.7813693164475994, 2.32415925281185, 2.963012941237689, 3.717247670126816  …  82.90975956432736, 84.69035765864942, 86.50209819913655, 88.36933752529319, 90.29846276793224, 92.28031503480668, 94.30775226997457, 96.37155655415539, 98.46109892311965, 100.0], [[[1.110861e6, 181818.0, 110.0]], [[9.179999999993015, -129480.1232562, 0.8396159984024507], [-1656.0378527778958, -126149.82253799125, 1.0805753865295742], [-3276.4213539976627, -122902.5669618069, 1.3053026986284237], [-8650.313076748556, -112119.77112431086, 2.0721589442521235], [-9386.9637023494, -110641.0030469101, 2.1860938727044754], [-9568.22868627512, -110276.92755725028, 2.2137905970929808], [-9487.91475796701, -110431.42070404685, 2.1741803362684493]], [[-9487.91475796701, -110431.42070404685, 2.1741803362684493], [-12231.774812055708, -104910.91600012, 2.5655120128396334], [-14747.372145948932, -99823.5407969275, 2.886416743921103], [-22937.515128002706, -83221.0115699002, 4.06973307937173], [-24138.405377140414, -80793.95896352967, 4.318377864603065], [-24427.83061118389, -80208.03431349352, 4.376781097909486], [-23921.351544136473, -81180.86948722067, 4.08434310850339]], [[-23921.351544136473, -81180.86948722067, 4.08434310850339], [-26300.421374975966, -76316.12325357174, 4.396233848897026], [-28416.27425591575, -71949.41195655013, 4.61984795965455], [-35295.36998751495, -57699.83437799791, 5.556419265927701], [-36369.14509107653, -55494.008516490445, 5.829357854511869], [-36625.220540498296, -54966.38807964595, 5.892551674396799], [-35955.036348693175, -56252.139027292316, 5.4343284041482605]], [[-35955.036348693175, -56252.139027292316, 5.4343284041482605], [-37894.66141025757, -52164.81829862674, 5.635892510495978], [-39541.07166178353, -48630.61341905458, 5.730068590044738], [-44933.02090567336, -36998.010310297796, 6.367952562486664], [-45882.05224771012, -34998.934330785254, 6.698246563826046], [-46105.27428147933, -34526.19353982283, 6.774243804602918], [-45213.5589714981, -36235.404675828104, 6.047696718722847]], [[-45213.5589714981, -36235.404675828104, 6.047696718722847], [-46524.737842450035, -33295.08609711626, 6.095388127923513], [-47577.713063771924, -30838.900212251487, 6.043860301495812], [-51084.244940406745, -22615.07141887542, 6.274006905513517], [-51801.20335760221, -21032.590943868934, 6.600997199508896], [-51967.82137170635, -20661.289122892937, 6.676373242400473], [-51063.07424869704, -22394.464931975206, 5.828687856915565]], [[-51063.07424869704, -22394.464931975206, 5.828687856915565], [-51820.40139597596, -20445.24846758988, 5.73889506666012], [-52368.18594217139, -18885.490446501397, 5.575162242493093], [-54272.92842539998, -13486.465658934874, 5.477141181847372], [-54777.362041058674, -12277.721466779702, 5.779424617187033], [-54892.999840268196, -11995.754056143764, 5.850088557232112], [-54037.14107988171, -13634.652348623218, 4.9836741323297815]], [[-54037.14107988171, -13634.652348623218, 4.9836741323297815], [-54339.00093279625, -12486.886234380727, 4.812980839695911], [-54493.05795598135, -11609.484801524755, 4.607210684549386], [-55119.31477491879, -8415.787631623381, 4.321775675571985], [-55414.95014921381, -7573.74150640022, 4.547307717474155], [-55481.426430986714, -7377.6672186329015, 4.601349552241032], [-54787.61497774736, -8705.972229382038, 3.909224404011127]], [[-54787.61497774736, -8705.972229382038, 3.909224404011127], [-54768.28508779262, -8090.362108411908, 3.7312241109042077], [-54653.715408765966, -7644.019492663516, 3.55059150266473], [-54383.784586499205, -5885.005253617492, 3.253942177669188], [-54510.91387109094, -5327.276345587816, 3.398751043232778], [-54538.0227336118, -5197.058182144079, 3.4350062983295118], [-54023.00750710679, -6183.2200834334435, 2.977836744414276]], [[-54023.00750710679, -6183.2200834334435, 2.977836744414276], [-53790.269732213426, -5883.795034576731, 2.848093948287527], [-53502.627336730504, -5676.478409861054, 2.731163684606713], [-52625.686079530424, -4768.890578024591, 2.5395261402084373], [-52617.2488757796, -4428.342652032938, 2.620922110757448], [-52612.71818063189, -4348.193484116215, 2.6426484224630826], [-52276.955468126376, -4992.157709053048, 2.3958121401348933]]  …  [[-121.66658355562046, -9.573877493308814, -46.790624996310726], [-119.49546965793533, -9.485387165439946, -41.300869874550926], [-117.37369776155928, -9.382637509110268, -37.80619504105539], [-110.2260490210303, -8.960864041271108, -15.954617389741827], [-109.20893469283946, -8.830340370076044, -4.7983701021070715], [-108.96097061172003, -8.792419197694002, -2.074521237124145], [-109.14728516101515, -8.958128861654899, -24.700765029277363]], [[-109.14728516101515, -8.958128861654899, -24.700765029277363], [-107.30666031455962, -8.843179933824757, -22.321342969014836], [-105.4891074374066, -8.720043230923949, -20.853651142624017], [-99.35672871037872, -8.298338129886133, -10.546140317191657], [-98.49155013120891, -8.22817430689146, -4.887539496388115], [-98.27870677756113, -8.208525273761538, -3.493106189093453], [-98.39672507229689, -8.232229210457277, -15.097065408360322]], [[-98.39672507229689, -8.232229210457277, -15.097065408360322], [-96.74127327157915, -8.109985594282747, -13.955902462308018], [-95.0995699461198, -7.983970523083499, -13.256442634224413], [-89.5677128740276, -7.563626184007333, -7.789316907404043], [-88.79676611908472, -7.503934035006722, -4.635201321330101], [-88.60645949254489, -7.488014793274786, -3.8487558587698345], [-88.68090272665664, -7.4913585030693355, -10.334208334711946]], [[-88.68090272665664, -7.4913585030693355, -10.334208334711946], [-87.15881250011398, -7.370672540265673, -9.697750372748317], [-85.6474541612224, -7.248626869032179, -9.305131801133768], [-80.56293646784125, -6.840155781980343, -5.955032469830371], [-79.86051519502608, -6.781688215108289, -3.9458299819517038], [-79.6869281602099, -6.76649409685983, -3.438344643408243], [-79.7377547685279, -6.773488808435346, -7.575586309757512]], [[-79.7377547685279, -6.773488808435346, -7.575586309757512], [-78.33222399750117, -6.658288230858446, -7.167463498755126], [-76.93662553349222, -6.542933244762892, -6.91693292651172], [-72.24770664721119, -6.15432714473458, -4.578640306156501], [-71.60335834923214, -6.0970031592993195, -3.1084670474373297], [-71.44408321701417, -6.082260115212918, -2.731968128219762], [-71.48248814569726, -6.094438399235315, -5.777462446678669]], [[-71.48248814569726, -6.094438399235315, -5.777462446678669], [-70.1931430098613, -5.986800420791539, -5.490843234251258], [-68.91331291032877, -5.879682763393831, -5.318565880494589], [-64.61788130593783, -5.51615339773268, -3.5465850117307696], [-64.0298669949519, -5.460568583167031, -2.3709849531386453], [-63.884526811455146, -5.4463295636306555, -2.0658027732786195], [-63.91456226065226, -5.463372391581203, -4.523887117032359]], [[-63.91456226065226, -5.463372391581203, -4.523887117032359], [-62.73853690534412, -5.364020463252956, -4.309746923956311], [-61.5716541776745, -5.265615260813462, -4.185865118766969], [-57.65894286387141, -4.928942550600269, -2.7603046433880536], [-57.12509475413378, -4.875355648960259, -1.75787380623035], [-56.99317373524809, -4.861638000594958, -1.494160406902779], [-57.01666440295046, -4.88323257000976, -3.613739514426811]], [[-57.01666440295046, -4.88323257000976, -3.613739514426811], [-55.951014787979446, -4.792412148406484, -3.445786887759823], [-54.89399601682914, -4.702837738846178, -3.3541577255585935], [-51.35270154189673, -4.393437726900679, -2.1489812784950004], [-50.871154455137145, -4.34182573866633, -1.2489488525623642], [-50.752198171340304, -4.328595437462539, -1.0091935534240974], [-50.76981830012948, -4.354799630931183, -2.9351821616058373]], [[-50.76981830012948, -4.354799630931183, -2.9351821616058373], [-49.810685939568536, -4.272469142255176, -2.7974459138648626], [-48.8594928685841, -4.19160301602362, -2.7285144974775903], [-45.675262043502514, -3.9091117509384077, -1.658896836071733], [-45.243848188536965, -3.859402670190917, -0.8100549607596577], [-45.13732037522668, -3.846624785885048, -0.5813676078715275], [-45.149422478892276, -3.877404753596778, -2.4199143376811776]], [[-45.149422478892276, -3.877404753596778, -2.4199143376811776], [-44.52208067231395, -3.823190132633762, -2.3348547427613653], [-43.8932934851532, -3.7694061733144295, -2.283010880896427], [-41.772935307185385, -3.583030935459597, -1.8173138095580725], [-41.48408660628319, -3.553145447310719, -1.5242022919941007], [-41.41245743206085, -3.545657510628999, -1.4494666729379162], [-41.41620176415412, -3.5577116305606395, -2.0566040725846904]]], nothing, ODEProblem{Vector{Float64}, Tuple{Float64, Float64}, true, Vector{Float64}, ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}, Base.Pairs{Symbol, Union{}, Tuple{}, @NamedTuple{}}, SciMLBase.StandardODEProblem}(ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}(FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}((FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}(Ptr{Nothing} @0x000000012f87011c, Ptr{Nothing} @0x0000000138298c98, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}), FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}(Ptr{Nothing} @0x000000012f8b811c, Ptr{Nothing} @0x0000000138298ca0, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}), FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}(Ptr{Nothing} @0x000000012f8d011c, Ptr{Nothing} @0x0000000138298ca8, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}), FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}(Ptr{Nothing} @0x000000012f8e811c, Ptr{Nothing} @0x0000000138298cb0, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}))), UniformScaling{Bool}(true), nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, SciMLBase.DEFAULT_OBSERVED, nothing, nothing, nothing, nothing), [1.110861e6, 181818.0, 110.0], (0.0, 100.0), [34451.0, 2274.0, 0.118, 0.721, 0.742, 0.05, 1.0e6, 0.0001, 200.0, 2.0, 0.0, 2.0, 1.0], Base.Pairs{Symbol, Union{}, Tuple{}, @NamedTuple{}}(), SciMLBase.StandardODEProblem()), Tsit5{typeof(OrdinaryDiffEqCore.trivial_limiter!), typeof(OrdinaryDiffEqCore.trivial_limiter!), Static.False}(OrdinaryDiffEqCore.trivial_limiter!, OrdinaryDiffEqCore.trivial_limiter!, static(false)), OrdinaryDiffEqCore.InterpolationData{ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}, Vector{Vector{Float64}}, Vector{Float64}, Vector{Vector{Vector{Float64}}}, Nothing, OrdinaryDiffEqTsit5.Tsit5Cache{Vector{Float64}, Vector{Float64}, Vector{Float64}, typeof(OrdinaryDiffEqCore.trivial_limiter!), typeof(OrdinaryDiffEqCore.trivial_limiter!), Static.False}, Nothing}(ODEFunction{true, SciMLBase.AutoSpecialize, FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}, UniformScaling{Bool}, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, Nothing, typeof(SciMLBase.DEFAULT_OBSERVED), Nothing, Nothing, Nothing, Nothing}(FunctionWrappersWrappers.FunctionWrappersWrapper{Tuple{FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}, FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}}, false}((FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{Float64}, Vector{Float64}, Vector{Float64}, Float64}}(Ptr{Nothing} @0x000000012f87011c, Ptr{Nothing} @0x0000000138298c98, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}), FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Float64}}(Ptr{Nothing} @0x000000012f8b811c, Ptr{Nothing} @0x0000000138298ca0, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}), FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}(Ptr{Nothing} @0x000000012f8d011c, Ptr{Nothing} @0x0000000138298ca8, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}), FunctionWrappers.FunctionWrapper{Nothing, Tuple{Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}, Vector{Float64}, ForwardDiff.Dual{ForwardDiff.Tag{DiffEqBase.OrdinaryDiffEqTag, Float64}, Float64, 1}}}(Ptr{Nothing} @0x000000012f8e811c, Ptr{Nothing} @0x0000000138298cb0, Base.RefValue{SciMLBase.Void{typeof(cml_model!)}}(SciMLBase.Void{typeof(cml_model!)}(Main.cml_model!)), SciMLBase.Void{typeof(cml_model!)}))), UniformScaling{Bool}(true), nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, nothing, SciMLBase.DEFAULT_OBSERVED, nothing, nothing, nothing, nothing), [[1.110861e6, 181818.0, 110.0], [1.110320736566853e6, 168557.46485009938, 110.16948075019477], [1.106604807122799e6, 147930.6736426544, 110.86413791256679], [1.0985502257877742e6, 129922.17793934005, 112.14710598658381], [1.0849447420207812e6, 114854.25878911797, 114.07861937121608], [1.0659524918309492e6, 103632.89845680301, 116.4287194900375], [1.0414097160974556e6, 95491.2696527296, 118.95387965333855], [1.0117865569064613e6, 89602.2173886478, 121.36138343767911], [976971.3210188394, 84964.7827643776, 123.5390908950952], [936853.1488760669, 80820.68807108115, 125.53689843431981]  …  [1931.795999343364, 164.77759051525908, 247.482912612217], [1747.2122451058158, 149.47894570067874, 213.30138804354806], [1577.9094120811105, 135.24605811222523, 190.8428591029721], [1420.8250712004283, 121.94119782679975, 174.4440136673766], [1275.1125119327376, 109.54339564821882, 161.789467826988], [1141.0859801641143, 98.10483134356895, 151.76725898165475], [1018.6297702717881, 87.6305804287386, 143.68857928149185], [907.5294228361369, 78.11186351530466, 137.0986758111222], [807.4300138809123, 69.52471450631812, 131.67736341259743], [740.863326069274, 63.80814245772568, 128.27128458701765]], [0.0, 0.11079030912404289, 0.327889514741159, 0.5931413440753226, 0.9248865770794376, 1.3166019105075957, 1.7813693164475994, 2.32415925281185, 2.963012941237689, 3.717247670126816  …  82.90975956432736, 84.69035765864942, 86.50209819913655, 88.36933752529319, 90.29846276793224, 92.28031503480668, 94.30775226997457, 96.37155655415539, 98.46109892311965, 100.0], [[[1.110861e6, 181818.0, 110.0]], [[9.179999999993015, -129480.1232562, 0.8396159984024507], [-1656.0378527778958, -126149.82253799125, 1.0805753865295742], [-3276.4213539976627, -122902.5669618069, 1.3053026986284237], [-8650.313076748556, -112119.77112431086, 2.0721589442521235], [-9386.9637023494, -110641.0030469101, 2.1860938727044754], [-9568.22868627512, -110276.92755725028, 2.2137905970929808], [-9487.91475796701, -110431.42070404685, 2.1741803362684493]], [[-9487.91475796701, -110431.42070404685, 2.1741803362684493], [-12231.774812055708, -104910.91600012, 2.5655120128396334], [-14747.372145948932, -99823.5407969275, 2.886416743921103], [-22937.515128002706, -83221.0115699002, 4.06973307937173], [-24138.405377140414, -80793.95896352967, 4.318377864603065], [-24427.83061118389, -80208.03431349352, 4.376781097909486], [-23921.351544136473, -81180.86948722067, 4.08434310850339]], [[-23921.351544136473, -81180.86948722067, 4.08434310850339], [-26300.421374975966, -76316.12325357174, 4.396233848897026], [-28416.27425591575, -71949.41195655013, 4.61984795965455], [-35295.36998751495, -57699.83437799791, 5.556419265927701], [-36369.14509107653, -55494.008516490445, 5.829357854511869], [-36625.220540498296, -54966.38807964595, 5.892551674396799], [-35955.036348693175, -56252.139027292316, 5.4343284041482605]], [[-35955.036348693175, -56252.139027292316, 5.4343284041482605], [-37894.66141025757, -52164.81829862674, 5.635892510495978], [-39541.07166178353, -48630.61341905458, 5.730068590044738], [-44933.02090567336, -36998.010310297796, 6.367952562486664], [-45882.05224771012, -34998.934330785254, 6.698246563826046], [-46105.27428147933, -34526.19353982283, 6.774243804602918], [-45213.5589714981, -36235.404675828104, 6.047696718722847]], [[-45213.5589714981, -36235.404675828104, 6.047696718722847], [-46524.737842450035, -33295.08609711626, 6.095388127923513], [-47577.713063771924, -30838.900212251487, 6.043860301495812], [-51084.244940406745, -22615.07141887542, 6.274006905513517], [-51801.20335760221, -21032.590943868934, 6.600997199508896], [-51967.82137170635, -20661.289122892937, 6.676373242400473], [-51063.07424869704, -22394.464931975206, 5.828687856915565]], [[-51063.07424869704, -22394.464931975206, 5.828687856915565], [-51820.40139597596, -20445.24846758988, 5.73889506666012], [-52368.18594217139, -18885.490446501397, 5.575162242493093], [-54272.92842539998, -13486.465658934874, 5.477141181847372], [-54777.362041058674, -12277.721466779702, 5.779424617187033], [-54892.999840268196, -11995.754056143764, 5.850088557232112], [-54037.14107988171, -13634.652348623218, 4.9836741323297815]], [[-54037.14107988171, -13634.652348623218, 4.9836741323297815], [-54339.00093279625, -12486.886234380727, 4.812980839695911], [-54493.05795598135, -11609.484801524755, 4.607210684549386], [-55119.31477491879, -8415.787631623381, 4.321775675571985], [-55414.95014921381, -7573.74150640022, 4.547307717474155], [-55481.426430986714, -7377.6672186329015, 4.601349552241032], [-54787.61497774736, -8705.972229382038, 3.909224404011127]], [[-54787.61497774736, -8705.972229382038, 3.909224404011127], [-54768.28508779262, -8090.362108411908, 3.7312241109042077], [-54653.715408765966, -7644.019492663516, 3.55059150266473], [-54383.784586499205, -5885.005253617492, 3.253942177669188], [-54510.91387109094, -5327.276345587816, 3.398751043232778], [-54538.0227336118, -5197.058182144079, 3.4350062983295118], [-54023.00750710679, -6183.2200834334435, 2.977836744414276]], [[-54023.00750710679, -6183.2200834334435, 2.977836744414276], [-53790.269732213426, -5883.795034576731, 2.848093948287527], [-53502.627336730504, -5676.478409861054, 2.731163684606713], [-52625.686079530424, -4768.890578024591, 2.5395261402084373], [-52617.2488757796, -4428.342652032938, 2.620922110757448], [-52612.71818063189, -4348.193484116215, 2.6426484224630826], [-52276.955468126376, -4992.157709053048, 2.3958121401348933]]  …  [[-121.66658355562046, -9.573877493308814, -46.790624996310726], [-119.49546965793533, -9.485387165439946, -41.300869874550926], [-117.37369776155928, -9.382637509110268, -37.80619504105539], [-110.2260490210303, -8.960864041271108, -15.954617389741827], [-109.20893469283946, -8.830340370076044, -4.7983701021070715], [-108.96097061172003, -8.792419197694002, -2.074521237124145], [-109.14728516101515, -8.958128861654899, -24.700765029277363]], [[-109.14728516101515, -8.958128861654899, -24.700765029277363], [-107.30666031455962, -8.843179933824757, -22.321342969014836], [-105.4891074374066, -8.720043230923949, -20.853651142624017], [-99.35672871037872, -8.298338129886133, -10.546140317191657], [-98.49155013120891, -8.22817430689146, -4.887539496388115], [-98.27870677756113, -8.208525273761538, -3.493106189093453], [-98.39672507229689, -8.232229210457277, -15.097065408360322]], [[-98.39672507229689, -8.232229210457277, -15.097065408360322], [-96.74127327157915, -8.109985594282747, -13.955902462308018], [-95.0995699461198, -7.983970523083499, -13.256442634224413], [-89.5677128740276, -7.563626184007333, -7.789316907404043], [-88.79676611908472, -7.503934035006722, -4.635201321330101], [-88.60645949254489, -7.488014793274786, -3.8487558587698345], [-88.68090272665664, -7.4913585030693355, -10.334208334711946]], [[-88.68090272665664, -7.4913585030693355, -10.334208334711946], [-87.15881250011398, -7.370672540265673, -9.697750372748317], [-85.6474541612224, -7.248626869032179, -9.305131801133768], [-80.56293646784125, -6.840155781980343, -5.955032469830371], [-79.86051519502608, -6.781688215108289, -3.9458299819517038], [-79.6869281602099, -6.76649409685983, -3.438344643408243], [-79.7377547685279, -6.773488808435346, -7.575586309757512]], [[-79.7377547685279, -6.773488808435346, -7.575586309757512], [-78.33222399750117, -6.658288230858446, -7.167463498755126], [-76.93662553349222, -6.542933244762892, -6.91693292651172], [-72.24770664721119, -6.15432714473458, -4.578640306156501], [-71.60335834923214, -6.0970031592993195, -3.1084670474373297], [-71.44408321701417, -6.082260115212918, -2.731968128219762], [-71.48248814569726, -6.094438399235315, -5.777462446678669]], [[-71.48248814569726, -6.094438399235315, -5.777462446678669], [-70.1931430098613, -5.986800420791539, -5.490843234251258], [-68.91331291032877, -5.879682763393831, -5.318565880494589], [-64.61788130593783, -5.51615339773268, -3.5465850117307696], [-64.0298669949519, -5.460568583167031, -2.3709849531386453], [-63.884526811455146, -5.4463295636306555, -2.0658027732786195], [-63.91456226065226, -5.463372391581203, -4.523887117032359]], [[-63.91456226065226, -5.463372391581203, -4.523887117032359], [-62.73853690534412, -5.364020463252956, -4.309746923956311], [-61.5716541776745, -5.265615260813462, -4.185865118766969], [-57.65894286387141, -4.928942550600269, -2.7603046433880536], [-57.12509475413378, -4.875355648960259, -1.75787380623035], [-56.99317373524809, -4.861638000594958, -1.494160406902779], [-57.01666440295046, -4.88323257000976, -3.613739514426811]], [[-57.01666440295046, -4.88323257000976, -3.613739514426811], [-55.951014787979446, -4.792412148406484, -3.445786887759823], [-54.89399601682914, -4.702837738846178, -3.3541577255585935], [-51.35270154189673, -4.393437726900679, -2.1489812784950004], [-50.871154455137145, -4.34182573866633, -1.2489488525623642], [-50.752198171340304, -4.328595437462539, -1.0091935534240974], [-50.76981830012948, -4.354799630931183, -2.9351821616058373]], [[-50.76981830012948, -4.354799630931183, -2.9351821616058373], [-49.810685939568536, -4.272469142255176, -2.7974459138648626], [-48.8594928685841, -4.19160301602362, -2.7285144974775903], [-45.675262043502514, -3.9091117509384077, -1.658896836071733], [-45.243848188536965, -3.859402670190917, -0.8100549607596577], [-45.13732037522668, -3.846624785885048, -0.5813676078715275], [-45.149422478892276, -3.877404753596778, -2.4199143376811776]], [[-45.149422478892276, -3.877404753596778, -2.4199143376811776], [-44.52208067231395, -3.823190132633762, -2.3348547427613653], [-43.8932934851532, -3.7694061733144295, -2.283010880896427], [-41.772935307185385, -3.583030935459597, -1.8173138095580725], [-41.48408660628319, -3.553145447310719, -1.5242022919941007], [-41.41245743206085, -3.545657510628999, -1.4494666729379162], [-41.41620176415412, -3.5577116305606395, -2.0566040725846904]]], nothing, true, OrdinaryDiffEqTsit5.Tsit5Cache{Vector{Float64}, Vector{Float64}, Vector{Float64}, typeof(OrdinaryDiffEqCore.trivial_limiter!), typeof(OrdinaryDiffEqCore.trivial_limiter!), Static.False}([740.863326069274, 63.80814245772568, 128.27128458701765], [807.4300138809123, 69.52471450631812, 131.67736341259743], [-45.149422478892276, -3.877404753596778, -2.4199143376811776], [-44.52208067231395, -3.823190132633762, -2.3348547427613653], [-43.8932934851532, -3.7694061733144295, -2.283010880896427], [-41.772935307185385, -3.583030935459597, -1.8173138095580725], [-41.48408660628319, -3.553145447310719, -1.5242022919941007], [-41.41245743206085, -3.545657510628999, -1.4494666729379162], [-41.41620176415412, -3.5577116305606395, -2.0566040725846904], [5.2472774615055044e-5, -0.00012492917954315378, -0.005554104008688035], [740.7165139967104, 63.78930821019554, 127.87569427066805], [6.498731620778965e-5, -0.001796877319855532, -0.04217932137632176], OrdinaryDiffEqCore.trivial_limiter!, OrdinaryDiffEqCore.trivial_limiter!, static(false)), nothing, false), true, 0, SciMLBase.DEStats(1095, 0, 0, 0, 0, 0, 0, 0, 0, 0, 174, 8, 0.0), nothing, SciMLBase.ReturnCode.Success, nothing, nothing, nothing)</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1">py<span class="sc" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1">py<span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">$</span>df_long <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">|&gt;</span> <span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">glimpse</span>()</span></code></pre></div>
+font-style: inherit;">glimpse</span>()</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>Rows: 303
 Columns: 3
@@ -4382,7 +4726,7 @@ $ cell_count &lt;dbl&gt; 1110861.0, 1081492.5, 1029529.0, 974974.8, 922175.9, 87
 <p>In order to save output from within <code>R</code>, the <code>sink</code> commmand usually can do the job. Have a look also at the help page.</p>
 <p>To save all output:</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">#! eval: false</span></span>
 <span id="cb1-2">zz <span class="ot" style="color: #003B4F;
@@ -4414,22 +4758,22 @@ font-style: inherit;">1</span><span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">:</span><span class="dv" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">10</span>)</span></code></pre></div>
+font-style: inherit;">10</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code> [1]  1  2  3  4  5  6  7  8  9 10</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="co" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;"># stop('An eror is an error!')</span></span>
 <span id="cb3-2"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">warning</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'A warning is a warning!'</span>)</span></code></pre></div>
+font-style: inherit;">'A warning is a warning!'</span>)</span></code></pre></div></div>
 <div class="cell-output cell-output-stderr">
 <pre><code>Warning: A warning is a warning!</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">sink</span>(<span class="at" style="color: #657422;
 background-color: null;
@@ -4443,7 +4787,7 @@ font-style: inherit;">sink</span>()</span>
 background-color: null;
 font-style: inherit;">file.show</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">"all.Rout"</span>)</span></code></pre></div>
+font-style: inherit;">"all.Rout"</span>)</span></code></pre></div></div>
 </div>
 
 
@@ -4472,7 +4816,7 @@ font-style: inherit;">"all.Rout"</span>)</span></code></pre></div>
 <h2 class="anchored" data-anchor-id="approximate-naive-test">Approximate, naive test</h2>
 <p>We can construct an approximate, pragmatic statistical test. The test statistic <img src="https://latex.codecogs.com/png.latex?k%20=%20x_2%20-%20x_1"> follows approximately (asymptotically with growing <img src="https://latex.codecogs.com/png.latex?%5Clambda_1"> and <img src="https://latex.codecogs.com/png.latex?%5Clambda_2">) a normal distribution with <img src="https://latex.codecogs.com/png.latex?%5Cmu%20=%200"> and <img src="https://latex.codecogs.com/png.latex?%5Csigma%20=%20%5Csqrt%7Bx_1%20+%20x_2%7D">.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">x_1 <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1">x_1 <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="dv" style="color: #AD0000;
 background-color: null;
@@ -4508,7 +4852,7 @@ font-style: inherit;">mean =</span> <span class="dv" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">0</span>, <span class="at" style="color: #657422;
 background-color: null;
-font-style: inherit;">sd =</span> sigma))</span></code></pre></div>
+font-style: inherit;">sd =</span> sigma))</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.07248609</code></pre>
 </div>
@@ -4518,11 +4862,11 @@ font-style: inherit;">sd =</span> sigma))</span></code></pre></div>
 <h2 class="anchored" data-anchor-id="exact-test">Exact test</h2>
 <p><code>R</code> offers an exact test.</p>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">poisson.test</span>(<span class="fu" style="color: #4758AB;
 background-color: null;
-font-style: inherit;">c</span>(x_1, x_2))</span></code></pre></div>
+font-style: inherit;">c</span>(x_1, x_2))</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
     Comparison of Poisson rates
@@ -4564,7 +4908,7 @@ rate ratio
 <li>Dialog mit ChatGPT: <a href="https://chatgpt.com/share/6735244d-a604-8013-b61c-8eb9269d0dbe">Link</a></li>
 </ul>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">library</span>(<span class="st" style="color: #20794D;
 background-color: null;
@@ -4584,17 +4928,17 @@ background-color: null;
 font-style: inherit;">&lt;-</span> area_sahara_m2 <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">*</span> co_2_per_forest_kg_per_m2</span>
-<span id="cb1-5">co_2_sahara_per_year</span></code></pre></div>
+<span id="cb1-5">co_2_sahara_per_year</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 4.6e+12</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fl" style="color: #AD0000;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><span class="fl" style="color: #AD0000;
 background-color: null;
 font-style: inherit;">7e9</span> <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">*</span> <span class="fl" style="color: #AD0000;
 background-color: null;
-font-style: inherit;">5e3</span></span></code></pre></div>
+font-style: inherit;">5e3</span></span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 3.5e+13</code></pre>
 </div>
@@ -4604,7 +4948,7 @@ font-style: inherit;">5e3</span></span></code></pre></div>
 <section id="kumulative-kapazität-der-batterien-von-elektorautos" class="level2">
 <h2 class="anchored" data-anchor-id="kumulative-kapazität-der-batterien-von-elektorautos">Kumulative Kapazität der Batterien von Elektorautos</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1">nr_of_cars <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1">nr_of_cars <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
 background-color: null;
@@ -4626,13 +4970,13 @@ background-color: null;
 font-style: inherit;">&lt;-</span> J_per_car <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">*</span> nr_of_cars</span>
-<span id="cb5-5">J_all_cars</span></code></pre></div>
+<span id="cb5-5">J_all_cars</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 1.44e+15</code></pre>
 </div>
 </div>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1">gesamt_primaer_energie_bedarf_deutschland_J <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1">gesamt_primaer_energie_bedarf_deutschland_J <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
 background-color: null;
@@ -4649,7 +4993,7 @@ background-color: null;
 font-style: inherit;">&lt;-</span> J_all_cars <span class="sc" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">/</span> energie_pro_tag</span>
-<span id="cb7-4">battery_fraction</span></code></pre></div>
+<span id="cb7-4">battery_fraction</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.05256</code></pre>
 </div>
@@ -4659,7 +5003,7 @@ font-style: inherit;">/</span> energie_pro_tag</span>
 <section id="pumpspeicherwerke" class="level2">
 <h2 class="anchored" data-anchor-id="pumpspeicherwerke">Pumpspeicherwerke</h2>
 <div class="cell">
-<div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1">pumpspeicherwerke_J <span class="ot" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1">pumpspeicherwerke_J <span class="ot" style="color: #003B4F;
 background-color: null;
 font-style: inherit;">&lt;-</span> <span class="fl" style="color: #AD0000;
 background-color: null;
@@ -4670,13 +5014,13 @@ background-color: null;
 font-style: inherit;">3.6e6</span></span>
 <span id="cb9-2">pumpspeicherwerke_J <span class="sc" style="color: #5E5E5E;
 background-color: null;
-font-style: inherit;">/</span> J_all_cars</span></code></pre></div>
+font-style: inherit;">/</span> J_all_cars</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.1</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1">pumpspeicherwerke_J <span class="sc" style="color: #5E5E5E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11" style="background: #f1f3f5;"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1">pumpspeicherwerke_J <span class="sc" style="color: #5E5E5E;
 background-color: null;
-font-style: inherit;">/</span> energie_pro_tag</span></code></pre></div>
+font-style: inherit;">/</span> energie_pro_tag</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 0.005256</code></pre>
 </div>
@@ -4706,7 +5050,7 @@ font-style: inherit;">/</span> energie_pro_tag</span></code></pre></div>
 <li>PEP 257 – Docstring Conventions – https://peps.python.org/pep-0257/</li>
 </ul>
 <div id="9fcfc81d" class="cell" data-execution_count="1">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="im" style="color: #00769E;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="im" style="color: #00769E;
 background-color: null;
 font-style: inherit;">from</span> typing <span class="im" style="color: #00769E;
 background-color: null;
@@ -4714,6 +5058,7 @@ font-style: inherit;">import</span> Union</span>
 <span id="cb1-2"></span>
 <span id="cb1-3"><span class="kw" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">def</span> foo(x: Union[<span class="bu" style="color: null;
 background-color: null;
 font-style: inherit;">int</span>, <span class="bu" style="color: null;
@@ -4750,6 +5095,7 @@ background-color: null;
 font-style: inherit;">    """</span></span>
 <span id="cb1-13">    <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">return</span> x <span class="op" style="color: #5E5E5E;
 background-color: null;
 font-style: inherit;">**</span> <span class="dv" style="color: #AD0000;
@@ -4767,7 +5113,7 @@ background-color: null;
 font-style: inherit;">5</span>)</span>
 <span id="cb1-16"><span class="bu" style="color: null;
 background-color: null;
-font-style: inherit;">help</span>(foo)</span></code></pre></div>
+font-style: inherit;">help</span>(foo)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>10
 Help on function foo in module __main__:
@@ -4834,11 +5180,13 @@ foo(x: Union[int, float]) -&gt; Union[int, float]
 
 
 <div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="kw" style="color: #003B4F;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="kw" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">class</span> param:</span>
 <span id="cb1-2">    <span class="kw" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">def</span> <span class="fu" style="color: #4758AB;
 background-color: null;
 font-style: inherit;">__init__</span>(<span class="va" style="color: #111111;
@@ -4848,8 +5196,10 @@ background-color: null;
 font-style: inherit;">**</span>kwargs):</span>
 <span id="cb1-3">        <span class="cf" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">for</span> key, value <span class="kw" style="color: #003B4F;
 background-color: null;
+font-weight: bold;
 font-style: inherit;">in</span> kwargs.items():</span>
 <span id="cb1-4">            <span class="bu" style="color: null;
 background-color: null;
@@ -4872,15 +5222,15 @@ font-style: inherit;">3</span>)</span>
 background-color: null;
 font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'a ='</span>, p.a)</span></code></pre></div>
+font-style: inherit;">'a ='</span>, p.a)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>a = 2</code></pre>
 </div>
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><span class="bu" style="color: null;
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><span class="bu" style="color: null;
 background-color: null;
 font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
 background-color: null;
-font-style: inherit;">'b ='</span>, p.b)</span></code></pre></div>
+font-style: inherit;">'b ='</span>, p.b)</span></code></pre></div></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>b = 3</code></pre>
 </div>
@@ -4892,132 +5242,6 @@ font-style: inherit;">'b ='</span>, p.b)</span></code></pre></div>
   <category>Python</category>
   <guid>https://sbloggel.netlify.app/posts/2024-11-08-parameter-class-in-python/2024-11-08-parameter-class-in-python.html</guid>
   <pubDate>Thu, 07 Nov 2024 23:00:00 GMT</pubDate>
-</item>
-<item>
-  <title>Speed of ODE solving in R and Python</title>
-  <link>https://sbloggel.netlify.app/posts/2024-11-07-speed-of-ode-solving-in-r-and-python/2024-11-07-speed-of-ode-solving-in-r-and-python.html</link>
-  <description><![CDATA[ 
-
-
-
-
-<div class="cell">
-<div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">import</span> time</span>
-<span id="cb1-2"></span>
-<span id="cb1-3"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Start the timer</span></span>
-<span id="cb1-4">start_time <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> time.time()</span>
-<span id="cb1-5"></span>
-<span id="cb1-6"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Your code block</span></span>
-<span id="cb1-7"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Example:</span></span>
-<span id="cb1-8"><span class="cf" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">in</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1000000</span>):</span>
-<span id="cb1-9">    <span class="cf" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">pass</span></span>
-<span id="cb1-10"></span>
-<span id="cb1-11"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># End the timer</span></span>
-<span id="cb1-12">end_time <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> time.time()</span>
-<span id="cb1-13"></span>
-<span id="cb1-14"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Calculate and print the elapsed time</span></span>
-<span id="cb1-15">execution_time <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> end_time <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">-</span> start_time</span>
-<span id="cb1-16"><span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
-background-color: null;
-font-style: inherit;">f"Execution time: </span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">{</span>execution_time<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">}</span><span class="ss" style="color: #20794D;
-background-color: null;
-font-style: inherit;"> seconds"</span>)</span></code></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Execution time: 0.021715879440307617 seconds</code></pre>
-</div>
-</div>
-<div class="cell">
-<div class="sourceCode cell-code" id="cb3" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><span class="im" style="color: #00769E;
-background-color: null;
-font-style: inherit;">import</span> timeit</span>
-<span id="cb3-2"></span>
-<span id="cb3-3"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Define your code block as a function</span></span>
-<span id="cb3-4"><span class="kw" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">def</span> code_to_time():</span>
-<span id="cb3-5">    <span class="cf" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">for</span> i <span class="kw" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">in</span> <span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">range</span>(<span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1000000</span>):</span>
-<span id="cb3-6">        <span class="cf" style="color: #003B4F;
-background-color: null;
-font-style: inherit;">pass</span></span>
-<span id="cb3-7"></span>
-<span id="cb3-8"><span class="co" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;"># Measure the execution time</span></span>
-<span id="cb3-9">execution_time <span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span> timeit.timeit(code_to_time, number<span class="op" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
-background-color: null;
-font-style: inherit;">1</span>)</span>
-<span id="cb3-10"><span class="bu" style="color: null;
-background-color: null;
-font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
-background-color: null;
-font-style: inherit;">f"Execution time: </span><span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">{</span>execution_time<span class="sc" style="color: #5E5E5E;
-background-color: null;
-font-style: inherit;">}</span><span class="ss" style="color: #20794D;
-background-color: null;
-font-style: inherit;"> seconds"</span>)</span></code></pre></div>
-<div class="cell-output cell-output-stdout">
-<pre><code>Execution time: 0.008265999989816919 seconds</code></pre>
-</div>
-</div>
-
-
-
- ]]></description>
-  <category>Python</category>
-  <guid>https://sbloggel.netlify.app/posts/2024-11-07-speed-of-ode-solving-in-r-and-python/2024-11-07-speed-of-ode-solving-in-r-and-python.html</guid>
-  <pubDate>Wed, 06 Nov 2024 23:00:00 GMT</pubDate>
 </item>
 </channel>
 </rss>
