@@ -1,0 +1,409 @@
+---
+title: Latent profile analysis
+date: 2026-08-27
+categories:
+  - R
+execute:
+  cache: true
+---
+
+## Latent profile analysis
+* Underlying model: **finite Gaussian mixture model**
+  * We observe $n$ cases on $m$ numeric variables and want to identify latent subgroups
+  * Assume $k$ **a priori** unknown profiles, each characterized by an $m$-dimensional mean vector and covariance structure
+  * Conditional on profile membership, observations follow a multivariate normal distribution
+  * LPA estimates the profile parameters, mixing proportions, and posterior membership probabilities for each case
+  * $k$ is typically chosen by comparing candidate models using criteria such as BIC or AIC
+  * Different constraints can be imposed on within-profile variances and covariances
+
+## Iris example
+* Iris dataset
+  * 4 numeric variables, one categorical variable (`Species`) defining class membership
+  * For our example let us assume we don't have the `Species` column and want to infer class membership by latent profile analysis
+```{r}
+#| message: false
+set.seed(1)
+library('tidyverse')
+library('tidyLPA')
+library('patchwork')
+library('ggforce')
+```
+
+
+```{r}
+fitted_models <- iris |> 
+  select(-Species) |> 
+  estimate_profiles(2:5)
+
+fitted_models |> get_fit()
+
+est <- get_estimates(fitted_models) |> 
+  filter(Category == 'Means') |> 
+  pivot_wider(id_cols = c('Class', 'Model', 'Classes'), 
+              names_from = 'Parameter', 
+              values_from = 'Estimate')
+```
+
+
+```{r}
+#| echo: false
+p1 <- ggplot() + 
+  geom_point(aes(Sepal.Length, Sepal.Width, color = Species), iris) +
+  # geom_point(aes(Sepal.Length, Sepal.Width), est, size = 3, shape = 4, stroke = 1.5) +
+  geom_label(aes(Sepal.Length, Sepal.Width, label = Class), est) +
+  facet_wrap(vars(Classes)) +
+  labs(title = 'Sepal.Width vs. Sepal.Length')
+
+p2 <- ggplot() + 
+  geom_point(aes(Petal.Length, Petal.Width, color = Species), iris) +
+  # geom_point(aes(Petal.Length, Petal.Width), est, size = 3, shape = 4, stroke = 1.5) +
+  geom_label(aes(Petal.Length, Petal.Width, label = Class), est) +
+  facet_wrap(vars(Classes)) +
+  labs(title = 'Petal.Width vs. Petal.Length')
+
+(p1 + p2) +
+  plot_layout(guides = "collect")
+```
+
+
+## Extract probabilities
+```{r}
+get_data(fitted_models) |> 
+  filter(classes_number == 3) |> 
+  mutate(Class_prob = as_factor(as.integer(Class_prob))) |> 
+  select(Class, Class_prob, Probability) |> 
+  ggplot(aes(Class_prob, Probability, color = factor(round(Class)))) +
+  geom_jitter(height = 0, width = 0.1) +
+  scale_y_log10(breaks = 10^(seq(0, -100, by = -10)))
+```
+
+## Decision boundary
+```{r}
+ii <- iris |> 
+  select(Sepal.Width, Sepal.Length, true_species = Species)
+  
+prof_3 <- ii |> 
+  select(-true_species) |> 
+  estimate_profiles(3)
+
+iii <- bind_cols(
+  ii,
+  get_data(prof_3) |> select(-c(Sepal.Width, Sepal.Length))
+) |> 
+  mutate(
+    p = pmax(CPROB1, CPROB2, CPROB3)
+  )
+
+
+fit <- prof_3[[1]]$model
+
+grid <- 
+  expand_grid(
+    Sepal.Width = seq(min(ii$Sepal.Width), max(ii$Sepal.Width), length.out = 100),
+    Sepal.Length = seq(min(ii$Sepal.Length), max(ii$Sepal.Length), length.out = 100)
+  )
+
+pred <- predict(fit, newdata = grid)
+
+gg <- grid |> 
+  mutate(predicted_species = factor(pred$classification)) |> 
+  mutate(
+    predicted_species = fct_recode(
+      predicted_species,
+      setosa     = "1",
+      versicolor = "2",
+      virginica  = "3"
+    )
+  )
+
+###
+ellipse_dat <- get_estimates(prof_3) |> 
+  filter(Category == "Means")  |> 
+  select(Class, Parameter, Estimate, se) |>
+  pivot_wider(
+    names_from = Parameter,
+    values_from = c(Estimate, se)
+  )
+###
+  
+ellipse_dat |> glimpse()
+
+ggplot() +
+  geom_raster(
+    data = gg,
+    aes(Sepal.Length, Sepal.Width, fill = predicted_species),
+    alpha = 0.25
+  ) +
+  geom_ellipse(
+    data = ellipse_dat,
+    aes(
+      x0 = Estimate_Sepal.Length,
+      y0 = Estimate_Sepal.Width,
+      a  = se_Sepal.Length * 2,
+      b  = se_Sepal.Width * 2,
+      angle = 0,
+      group = Class
+    ),
+    inherit.aes = FALSE,
+    fill = NA
+  ) + 
+  geom_point(
+    data = iii, 
+    aes(
+      Sepal.Length, 
+      Sepal.Width, 
+      shape = true_species, 
+      colour = Class |> factor(), 
+      alpha = p),
+    size = 3
+  ) +
+  guides(color = 'none') +
+  theme_minimal()
+
+  
+
+
+
+```
+
+
+
+## Graphical methods to check model adequacy
+
+## Conceptual illustration of the 6 tidyLPA covariance models
+
+
+
+* I am not fully convinced the following plot is correct...
+
+<!-- https://chatgpt.com/g/g-p-6a900c0da9dc81918a0cba7b969aaeb4-latent-profile-analysis/c/6a911619-7a8c-83eb-a776-a194c3486224 -->
+
+```{r}
+#| echo: false
+# ---- helper: 95% ellipse from mean vector and covariance matrix ----
+
+ellipse_df <- function(mu, Sigma, level = 0.95, n = 200) {
+  angles <- seq(0, 2 * pi, length.out = n)
+  circle <- rbind(cos(angles), sin(angles))
+  
+  r <- sqrt(qchisq(level, df = 2))
+  eig <- eigen(Sigma)
+  A <- eig$vectors %*% diag(sqrt(eig$values))
+  
+  pts <- t(A %*% (r * circle))
+  pts <- sweep(pts, 2, mu, `+`)
+  
+  tibble(x = pts[, 1], y = pts[, 2])
+}
+
+# ---- helper: simulate points for visual illustration ----
+sim_points <- function(mu, Sigma, n = 300) {
+  X <- MASS::mvrnorm(n = n, mu = mu, Sigma = Sigma)
+  tibble(x = X[, 1], y = X[, 2])
+}
+
+# same class means in all panels
+mu1 <- c(-2, 0)
+mu2 <- c( 2, 0.5)
+
+# ---- covariance structures for the 6 tidyLPA models ----
+models <- list(
+  "Model 1\nEqual variances,\nzero covariances" = list(
+    `Class 1` = matrix(c(0.8, 0.0,
+                         0.0, 0.4), 2, 2, byrow = TRUE),
+    `Class 2` = matrix(c(0.8, 0.0,
+                         0.0, 0.4), 2, 2, byrow = TRUE)
+  ),
+  
+  "Model 2\nVarying variances,\nzero covariances" = list(
+    `Class 1` = matrix(c(0.5, 0.0,
+                         0.0, 1.0), 2, 2, byrow = TRUE),
+    `Class 2` = matrix(c(1.4, 0.0,
+                         0.0, 0.3), 2, 2, byrow = TRUE)
+  ),
+  
+  "Model 3\nEqual variances,\nequal covariances" = list(
+    `Class 1` = matrix(c(1.0, 0.45,
+                         0.45, 0.6), 2, 2, byrow = TRUE),
+    `Class 2` = matrix(c(1.0, 0.45,
+                         0.45, 0.6), 2, 2, byrow = TRUE)
+  ),
+  
+  "Model 4\nVarying variances,\nequal covariances" = list(
+    `Class 1` = matrix(c(0.6, 0.35,
+                         0.35, 1.0), 2, 2, byrow = TRUE),
+    `Class 2` = matrix(c(1.3, 0.35,
+                         0.35, 0.4), 2, 2, byrow = TRUE)
+  ),
+  
+  "Model 5\nEqual variances,\nvarying covariances" = list(
+    `Class 1` = matrix(c(0.9,  0.15,
+                         0.15, 0.7), 2, 2, byrow = TRUE),
+    `Class 2` = matrix(c(0.9, -0.35,
+                         -0.35, 0.7), 2, 2, byrow = TRUE)
+  ),
+  
+  "Model 6\nVarying variances,\nvarying covariances" = list(
+    `Class 1` = matrix(c(0.6,  0.28,
+                         0.28, 1.1), 2, 2, byrow = TRUE),
+    `Class 2` = matrix(c(1.4, -0.40,
+                         -0.40, 0.5), 2, 2, byrow = TRUE)
+  )
+)
+
+# ---- build plotting data ----
+points_list   <- list()
+ellipse_list  <- list()
+means_list    <- list()
+
+for (model_name in names(models)) {
+  for (class_name in names(models[[model_name]])) {
+    
+    Sigma <- models[[model_name]][[class_name]]
+    mu    <- if (class_name == "Class 1") mu1 else mu2
+    
+    points_list[[length(points_list) + 1]] <-
+      sim_points(mu, Sigma, n = 250) |>
+      mutate(model = model_name, class = class_name)
+    
+    ellipse_list[[length(ellipse_list) + 1]] <-
+      ellipse_df(mu, Sigma, level = 0.95) |>
+      mutate(model = model_name, class = class_name)
+    
+    means_list[[length(means_list) + 1]] <-
+      tibble(
+        x = mu[1],
+        y = mu[2],
+        model = model_name,
+        class = class_name
+      )
+  }
+}
+
+points_df  <- bind_rows(points_list)
+ellipse_df <- bind_rows(ellipse_list)
+means_df   <- bind_rows(means_list)
+
+# ---- plot ----
+ggplot() +
+  geom_point(
+    data = points_df,
+    aes(x = x, y = y, colour = class),
+    alpha = 0.20,
+    size = 1
+  ) +
+  geom_path(
+    data = ellipse_df,
+    aes(x = x, y = y, colour = class),
+    linewidth = 1.1
+  ) +
+  geom_point(
+    data = means_df,
+    aes(x = x, y = y, colour = class),
+    size = 2.8
+  ) +
+  facet_wrap(~ model, ncol = 3) +
+  coord_equal() +
+  theme_bw() +
+  labs(
+    title = "Conceptual illustration of the 6 tidyLPA covariance models",
+    subtitle = "Dots = simulated observations; ellipses = 95% covariance contours",
+    x = "Indicator 1",
+    y = "Indicator 2",
+    colour = "Profile"
+  ) +
+  theme(
+    legend.position = "bottom",
+    strip.text = element_text(face = "bold")
+  )
+```
+
+## Try out different variance / covariance models
+### Model 1: Variances equal, covariance zero
+```{r}
+fm <- iris |> 
+  select(-Species) |> 
+  estimate_profiles(3, variances = 'equal', covariances = 'zero')
+
+get_estimates(fm) |> print(n = Inf) 
+```
+
+### Model 2: Variances equal, covariance zero
+```{r}
+fm <- iris |> 
+  select(-Species) |> 
+  estimate_profiles(3, variances = 'varying', covariances = 'zero')
+
+get_estimates(fm) |> 
+  print(n = Inf) 
+```
+
+### Model 3: Variances equal, covariances equal
+```{r}
+fm <- iris |> 
+  select(-Species) |> 
+  estimate_profiles(3, variances = 'equal', covariances = 'equal')
+
+est <- get_estimates(fm) |> 
+  arrange(Category)
+
+est |> print(n = Inf)
+
+xtabs(~ Category, data = est)
+```
+
+
+### Model 5: Variances varying, covariances varying
+```{r}
+fm <- iris |> 
+  select(-Species) |> 
+  estimate_profiles(3, variances = 'varying', covariances = 'varying')
+
+est <- get_estimates(fm) |> 
+  arrange(Category)
+
+est |> print(n = Inf)
+
+xtabs(~ Category, data = est)
+```
+
+## Different models
+| Model | Variances              | Covariances            |                Number of free parameters |
+| ----- | ---------------------- | ---------------------- | ---------------------------------------: |
+| 1     | Equal across classes   | Zero                   |                     $(kn + n + (k-1))$ |
+| 2     | Varying across classes | Zero                   |      $(kn + kn + (k-1) = 2kn + k - 1)$ |
+| 3     | Equal across classes   | Equal across classes   |      $(kn + \frac{n(n+1)}{2} + (k-1))$ |
+| 4     | Varying across classes | Equal across classes   | $(kn + kn + \frac{n(n-1)}{2} + (k-1))$ |
+| 5     | Equal across classes   | Varying across classes | $(kn + n + k\frac{n(n-1)}{2} + (k-1))$ |
+| 6     | Varying across classes | Varying across classes |     $(kn + k\frac{n(n+1)}{2} + (k-1))$ |
+
+
+```{r}
+#| echo: false
+dd <-
+  expand_grid(
+    n = 1:100,
+    k = 1:6
+  ) |>
+  mutate(
+    model_1 = k * n + n + (k - 1),
+    model_2 = 2 * k * n + (k - 1),
+    model_3 = k * n + n * (n + 1) / 2 + (k - 1),
+    model_4 = 2 * k * n + n * (n - 1) / 2 + (k - 1),
+    model_5 = k * n + n + k * n * (n - 1) / 2 + (k - 1),
+    model_6 = k * n + k * n * (n + 1) / 2 + (k - 1)
+  )
+
+dd |> pivot_longer(
+    starts_with("model_"),
+    names_to = "model",
+    values_to = "parameters"
+  ) |> 
+  ggplot(aes(n, parameters, color = model)) +
+  geom_line() +
+  facet_wrap(vars(k), labeller = label_both) +
+  scale_y_continuous(trans = 'log10') +
+  scale_x_continuous(trans = 'log10')
+  
+```
+

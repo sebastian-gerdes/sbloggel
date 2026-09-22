@@ -1,0 +1,63 @@
+---
+title: Latent profile analysis -- second post
+date: 2026-08-27
+categories:
+  - R
+execute:
+  cache: true
+---
+
+```{r}
+#| message: false
+library('tidyLPA')
+library('tidyverse')
+```
+
+
+```{r}
+# Example data with four numeric variables
+set.seed(123)
+
+dat <- tibble(
+  x1 = rnorm(200),
+  x2 = rnorm(200),
+  x3 = rnorm(200),
+  x4 = rnorm(200)
+)
+
+# Standardization is often useful
+dat_z <- dat
+
+# Fit models with 1-4 latent profiles
+models <- dat_z |>
+  estimate_profiles(1:10)
+
+# Compare models
+get_fit(models)
+
+plot(models)
+
+# vignette('Introduction_to_tidyLPA', package = 'tidyLPA')
+
+```
+
+
+```{r}
+n <- 1000
+
+dat <- tibble(
+  x1 = c(rnorm(n, 0), rnorm(n, 5), rnorm(n, 10)),
+  x2 = c(rnorm(n, 3), rnorm(n, 0), rnorm(n, 3))
+)
+
+dat |> 
+  ggplot(aes(x1, x2, alpha = 0.2)) + geom_point()
+
+
+models <- dat |> 
+  estimate_profiles(1:10)
+
+get_fit(models)
+
+```
+
