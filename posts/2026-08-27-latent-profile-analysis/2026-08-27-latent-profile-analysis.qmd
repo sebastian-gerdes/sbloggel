@@ -407,3 +407,7 @@ dd |> pivot_longer(
   
 ```
 
+## Notes
+* Idea for dataset: Visually unseparable, statistically clearly separable 
+* Conversation: https://chatgpt.com/share/6a8f4ce1-a57c-83ed-bdaf-5bb9cd2888a6?ogimg=plain
+* What can be done with categorical predictors?

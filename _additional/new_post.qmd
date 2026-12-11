@@ -22,8 +22,9 @@ post_title <- "Moran process"
 post_title <- "Dienstplan"
 post_title <- "Cobweb plot"
 post_title <- "Latent profile analysis -- second post"
-
-
+post_title <- "Biexponential model with left censoring based on Tobit model"
+post_title <- "Minimalistic MCMC sampler"
+post_title <- "Bayesian missing data in Stan"
 
 post_date <- '2024-03-12'
 post_date <- format(Sys.Date(), "%Y-%m-%d")

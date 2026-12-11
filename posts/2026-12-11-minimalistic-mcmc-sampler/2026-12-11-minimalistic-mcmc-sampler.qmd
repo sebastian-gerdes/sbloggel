@@ -1,0 +1,143 @@
+---
+title: Minimalistic MCMC sampler
+date: 2026-12-11
+toc: true
+categories:
+  - R
+  - Bayes
+---
+
+Based on this ChatGPT-Conversation: [Link](https://chatgpt.com/share/6b1c66e6-68ec-83eb-83e2-0f279607310b)
+
+We fit the model from `lm(speed ~ dist, data = cars)` with a random-walk Metropolis sampler in base R. We estimate the intercept, the slope, and the residual SD.
+
+```{r}
+#| label: settings
+
+set.seed(42)
+n_steps <- 10000 # quick teaching run
+burn_in <- 1000
+trace_steps <- 150
+proposal_sd <- c(0.4, 0.16, 0.09) # intercept, slope, log residual SD
+coef_prior_mean <- c(15, 0)
+coef_prior_sd <- c(10, 0.5)
+log_sigma_prior_mean <- log(4)
+log_sigma_prior_sd <- 1
+```
+
+## Model and priors
+
+Centering distance and measuring it in tens of feet makes the coefficients easier to sample. The intercept is now the expected speed at the mean stopping distance, and the slope is the change in expected speed per 10 feet.
+
+```{r}
+#| label: log-posterior
+
+fm <- lm(speed ~ dist, data = cars)
+dist_mean <- mean(cars$dist)
+x <- (cars$dist - dist_mean) / 10
+y <- cars$speed
+
+log_posterior <- function(theta, normal_prior) {
+  mu <- theta[1] + theta[2] * x
+  log_sigma <- theta[3]
+
+  log_likelihood <- sum(dnorm(y, mu, exp(log_sigma), log = TRUE))
+  log_prior <- dnorm(log_sigma, log_sigma_prior_mean,
+                     log_sigma_prior_sd, log = TRUE)
+
+  if (normal_prior) {
+    log_prior <- log_prior +
+      sum(dnorm(theta[1:2], coef_prior_mean, coef_prior_sd, log = TRUE))
+  }
+
+  log_likelihood + log_prior
+}
+```
+
+Both fits put the same normal prior on **log residual SD**, so the residual SD is always positive. The coefficients have either independent normal priors or a constant prior density (flat). The flat prior is improper, meaning it cannot be normalized on the whole real line. The posterior is proper for these data.
+
+## Metropolis sampler
+
+Propose a new parameter vector by adding normal noise to the current one. Accept every move that increases the posterior density. Accept a downhill move with probability equal to the ratio of proposed to current density. The code compares on the log scale. After a rejection, record the current value again.
+
+```{r}
+#| label: metropolis-sampler
+
+metropolis <- function(normal_prior) {
+  theta <- c(10, 0, log(4))
+  log_current <- log_posterior(theta, normal_prior)
+  draws <- matrix(NA_real_, nrow = n_steps, ncol = 3)
+  accepted <- logical(n_steps)
+
+  for (i in seq_len(n_steps)) {
+    proposal <- theta + rnorm(3, sd = proposal_sd)
+    log_proposed <- log_posterior(proposal, normal_prior)
+
+    if (log(runif(1)) < log_proposed - log_current) {
+      theta <- proposal
+      log_current <- log_proposed
+      accepted[i] <- TRUE
+    }
+
+    draws[i, ] <- theta
+  }
+
+  kept <- seq.int(burn_in + 1, n_steps)
+  draws <- draws[kept, , drop = FALSE]
+  list(
+    intercept = draws[, 1] - draws[, 2] * dist_mean / 10,
+    slope = draws[, 2] / 10,
+    sigma = exp(draws[, 3]),
+    acceptance = mean(accepted[kept])
+  )
+}
+
+flat <- metropolis(normal_prior = FALSE)
+normal <- metropolis(normal_prior = TRUE)
+```
+
+## Watch the chain, then compare the fits
+
+The left panel shows a short stretch of both slope chains after burn-in. A plateau lasting several iterations shows repeated values after rejected proposals. The right panel uses all retained draws. The dashed line marks the least-squares slope.
+
+```{r}
+#| label: slope-trace-and-posterior
+#| fig-width: 9
+#| fig-height: 3.6
+
+colors <- c("#176B87", "#B44820")
+first <- seq_len(trace_steps)
+flat_density <- density(flat$slope)
+normal_density <- density(normal$slope)
+
+old_par <- par(mfrow = c(1, 2))
+matplot(burn_in + first, cbind(flat$slope[first], normal$slope[first]),
+        type = "s", lty = 1, col = colors, xlab = "Iteration",
+        ylab = "Slope (mph per foot)", main = "Trace")
+legend("topright", c("Flat prior", "Normal prior"), col = colors,
+       lty = 1, bty = "n", cex = 0.8)
+
+plot(flat_density, col = colors[1], lwd = 2,
+     xlim = range(flat_density$x, normal_density$x),
+     ylim = c(0, max(flat_density$y, normal_density$y)),
+     xlab = "Slope (mph per foot)", main = "Posterior density")
+lines(normal_density, col = colors[2], lwd = 2)
+abline(v = coef(fm)[["dist"]], lty = 2)
+par(old_par)
+```
+
+```{r}
+#| label: compare-to-least-squares
+
+comparison <- rbind(
+  "Flat prior" = vapply(flat, mean, numeric(1)),
+  "Normal prior" = vapply(normal, mean, numeric(1))
+)
+comparison <- rbind(
+  "Least squares" = c(unname(coef(fm)), sigma(fm), NA_real_),
+  comparison
+)
+round(comparison, 3)
+```
+
+The MCMC rows show posterior means on the original regression scale and the post-burn-in acceptance rate. The normal slope prior pulls the estimate toward zero. This example uses one chain per prior to illustrate the algorithm. For inference, run several chains **per prior** and check mixing and Monte Carlo precision.

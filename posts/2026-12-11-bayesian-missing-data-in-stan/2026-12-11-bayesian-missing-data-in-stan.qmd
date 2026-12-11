@@ -1,0 +1,146 @@
+---
+title: Bayesian missing data in Stan
+date: 2026-12-11
+categories:
+  - R
+  - Bayes
+---
+
+Based on a ChatGPT conversation: [Link](https://chatgpt.com/share/6b1c6996-bafc-83eb-bbc0-aecb2b9440eb).
+
+We fit a linear regression with Gaussian errors,
+
+$$
+y_i = \beta_0 + \beta_1 x_{1i} + \beta_2 x_{2i} + \epsilon_i,
+\qquad \epsilon_i \sim \mathcal N(0, \sigma^2).
+$$
+
+## Simulate data
+
+We generate independent predictors, with a standard normal distribution for
+`x1` and a uniform distribution for `x2`. Both distributions have mean zero
+and variance one. In 20 randomly chosen rows we hide `x1`, and in 20 other
+rows we hide `x2`. Every outcome and at least one predictor per row are observed.
+
+```{r}
+library(cmdstanr)
+
+set.seed(42)
+n <- 120
+a <- sqrt(3)
+truth <- c(beta0 = 0.3, beta1 = 1.2, beta2 = -0.8, sigma = 0.5)
+
+x1_true <- rnorm(n)
+x2_true <- runif(n, -a, a)
+dat <- data.frame(
+  x1 = x1_true,
+  x2 = x2_true,
+  y = truth[["beta0"]] + truth[["beta1"]] * x1_true +
+    truth[["beta2"]] * x2_true + rnorm(n, sd = truth[["sigma"]])
+)
+
+missing_rows <- sample.int(n, 40)
+dat$x1[missing_rows[1:20]] <- NA_real_
+dat$x2[missing_rows[21:40]] <- NA_real_
+table(x1_missing = is.na(dat$x1), x2_missing = is.na(dat$x2))
+```
+
+## Pass the missing positions to Stan
+
+Stan receives numeric vectors with zeros in the missing positions, plus
+the row indices of those positions. Inside the model, Stan replaces each
+placeholder with a parameter before evaluating the regression likelihood.
+
+```{r}
+make_stan_data <- function(dat, x1_dist, x2_dist, x1_bounds, x2_bounds) {
+  x1_dist <- match.arg(x1_dist, c("normal", "uniform"))
+  x2_dist <- match.arg(x2_dist, c("normal", "uniform"))
+  idx1 <- which(is.na(dat$x1))
+  idx2 <- which(is.na(dat$x2))
+  stopifnot(!anyNA(dat$y), length(intersect(idx1, idx2)) == 0L)
+  stopifnot(x1_bounds[1] < x1_bounds[2], x2_bounds[1] < x2_bounds[2])
+
+  x1_obs <- dat$x1[!is.na(dat$x1)]
+  x2_obs <- dat$x2[!is.na(dat$x2)]
+  if (x1_dist == "uniform") {
+    stopifnot(all(x1_obs >= x1_bounds[1] & x1_obs <= x1_bounds[2]))
+  }
+  if (x2_dist == "uniform") {
+    stopifnot(all(x2_obs >= x2_bounds[1] & x2_obs <= x2_bounds[2]))
+  }
+
+  x1_filled <- dat$x1
+  x2_filled <- dat$x2
+  x1_filled[idx1] <- 0
+  x2_filled[idx2] <- 0
+
+  list(
+    N = nrow(dat), y = as.array(dat$y),
+    N_mis1 = length(idx1), N_mis2 = length(idx2),
+    idx_mis1 = as.array(idx1), idx_mis2 = as.array(idx2),
+    x1_filled = as.array(x1_filled), x2_filled = as.array(x2_filled),
+    uniform_x1 = as.integer(x1_dist == "uniform"),
+    uniform_x2 = as.integer(x2_dist == "uniform"),
+    lower_x1 = x1_bounds[1], upper_x1 = x1_bounds[2],
+    lower_x2 = x2_bounds[1], upper_x2 = x2_bounds[2]
+  )
+}
+```
+
+## Fit the same observed data under two assumptions
+
+Each predictor can independently use a standard normal distribution or a
+uniform distribution. Here we compare normal/uniform with normal/normal.
+The distribution parameters are fixed for this demonstration. The supplied
+bounds apply when the corresponding predictor is set to uniform and must
+cover its observed values.
+
+```{r}
+model <- cmdstan_model("missing_predictors.stan")
+fit_predictors <- function(x1_dist, x2_dist) {
+  model$sample(
+    data = make_stan_data(
+      dat, x1_dist, x2_dist,
+      x1_bounds = c(-4, 4), x2_bounds = c(-a, a)
+    ),
+    seed = 42, chains = 4, parallel_chains = 4, refresh = 0
+  )
+}
+
+fit_mixed <- fit_predictors("normal", "uniform")
+fit_normal <- fit_predictors("normal", "normal")
+```
+
+```{r}
+summarize_fit <- function(fit) {
+  summary <- fit$summary(variables = names(truth))
+  summary$simulated <- unname(truth[summary$variable])
+  summary[, c("variable", "simulated", "mean", "sd", "q5", "q95", "rhat")]
+}
+
+summarize_fit(fit_mixed)
+summarize_fit(fit_normal)
+```
+
+## Inspect one missing value per predictor
+
+`x1_mis[1]` is the missing value at the first row index in `idx_mis1`.
+`x2_mis[1]` works the same way for `idx_mis2`. The table compares simulated
+truth with the posterior for those two values under the mixed model.
+
+```{r}
+row1 <- which(is.na(dat$x1))[1]
+row2 <- which(is.na(dat$x2))[1]
+imputed <- fit_mixed$summary(variables = c("x1_mis[1]", "x2_mis[1]"))
+imputed$row <- c(row1, row2)
+imputed$simulated <- c(x1_true[row1], x2_true[row2])
+imputed[, c("variable", "row", "simulated", "mean", "q5", "q95")]
+```
+
+For a row with missing `x2`, the known `x1` and observed outcome help
+inform which values of `x2` are plausible. The uniform assumption also
+keeps those values within the specified range. The regression and the
+missing values are estimated jointly, so the uncertainty in the missing
+values carries through to the regression coefficients. The example uses
+randomly hidden values and treats the two predictors as independent in
+their predictor distributions.

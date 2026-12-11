@@ -2,6 +2,9 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/2026-12-11-biexponential-model-with-left-censoring-based-on-tobit-model/2026-12-11-biexponential-model-with-left-censoring-based-on-tobit-model.html",
+      "/posts/2026-12-11-minimalistic-mcmc-sampler/2026-12-11-minimalistic-mcmc-sampler.html",
+      "/posts/2026-12-11-bayesian-missing-data-in-stan/2026-12-11-bayesian-missing-data-in-stan.html",
       "/posts/2026-08-27-latent-profile-analysis----second-post/2026-08-27-latent-profile-analysis----second-post.html",
       "/posts/2026-08-27-latent-profile-analysis/2026-08-27-latent-profile-analysis.html",
       "/posts/2026-05-19-ornstein-uhlenbeck/2026-05-19-ornstein-uhlenbeck.html",

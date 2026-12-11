@@ -1,0 +1,262 @@
+---
+title: Biexponential model with left censoring based on Tobit model
+date: 2026-12-11
+toc: true
+categories:
+  - R
+  - Bayes
+---
+
+## Background
+Based on this ChatGPT conversation: [Link](https://chatgpt.com/share/6b0ea950-451c-83eb-a266-abd9ace0bc6c)
+
+
+## Settings
+
+Render from the extracted folder with `quarto render biexponential.qmd`. The analysis requires R, tidyverse, posterior, cmdstanr and a working CmdStan C++ toolchain. The default render fits one patient. Set `run_comparison = TRUE` to fit all four methods to every patient. With 30 patients this requires 91 sampling runs in total, including the first fit. All fits use the same simulated cohort.
+
+```{r}
+library(tidyverse)
+library(cmdstanr)
+
+cfg <- list(
+  seed = 907L, n = 30L, patient = 1L, run_comparison = FALSE,
+  first_month = 2, last_month = 36, step = 2, include_baseline = FALSE,
+  median_beta = 0.15, sd_log_beta = 0.25, # beta in inverse months
+  ratio_range = c(3, 10), typical_ratio = 5, # triangular draw, mode at 5
+  b_range = c(0.2, 0.4), sigma_log10 = 0.15,
+  limit_range = c(1e-4, 1e-2), # fractions, not percentages
+  # Fit priors are independent of the editable simulation parameters
+  prior_center = c(log(0.12), log(4), qlogis(0.30)),
+  prior_sd = c(0.8, 0.9, 1.0), sigma_scale = 0.35,
+  chains = 4L, parallel_chains = 4L, warmup = 500L, sampling = 1000L,
+  adapt_delta = 0.95
+)
+stopifnot(cfg$n >= 1, cfg$patient %in% seq_len(cfg$n),
+          cfg$step > 0, cfg$first_month > 0, cfg$last_month >= cfg$first_month,
+          0 < cfg$b_range[1], cfg$b_range[2] < 1, diff(cfg$b_range) > 0,
+          cfg$ratio_range[1] > 1, cfg$typical_ratio > cfg$ratio_range[1],
+          cfg$typical_ratio < cfg$ratio_range[2], cfg$median_beta > 0,
+          cfg$sd_log_beta >= 0, cfg$sigma_log10 > 0,
+          cfg$limit_range[1] > 0, diff(cfg$limit_range) > 0)
+set.seed(cfg$seed)
+theme_set(theme_bw(base_size = 11))
+```
+
+## Simulate patient trajectories and laboratory reports
+
+The slow component accounts for fraction $b$ at baseline. The true trajectory is
+$\rho(t)=(1-b)e^{-\alpha t}+be^{-\beta t}$ with $0<b<1$ and $\alpha>\beta>0$.
+This curve is the conditional median measurement on the original scale.
+A measured baseline, if enabled, has the same noise as any visit. Its latent value is exactly one and carries no direct information about the three curve parameters.
+
+```{r}
+r_ratio <- function(n, limits, mode) {
+  lo <- limits[1]
+  hi <- limits[2]
+  u <- runif(n)
+  if_else(u < (mode - lo) / (hi - lo),
+          lo + sqrt(u * (hi - lo) * (mode - lo)),
+          hi - sqrt((1 - u) * (hi - lo) * (hi - mode)))
+}
+
+# Log-sum-exp, also stable late in follow-up
+log10_curve <- function(month, alpha, beta, b) {
+  fast <- log1p(-b) - alpha * month
+  slow <- log(b) - beta * month
+  top <- pmax(fast, slow)
+  (top + log(exp(fast - top) + exp(slow - top))) / log(10)
+}
+
+truth <- tibble(
+  id = seq_len(cfg$n),
+  beta = rlnorm(cfg$n, log(cfg$median_beta), cfg$sd_log_beta),
+  alpha = beta * r_ratio(cfg$n, cfg$ratio_range, cfg$typical_ratio),
+  b = runif(cfg$n, cfg$b_range[1], cfg$b_range[2])
+)
+months <- seq(cfg$first_month, cfg$last_month, by = cfg$step)
+if (cfg$include_baseline) months <- c(0, months)
+
+sim <- crossing(truth, month = months) |>
+  mutate(mu = log10_curve(month, alpha, beta, b),
+         complete = rnorm(n(), mu, cfg$sigma_log10),
+         limit = runif(n(), log10(cfg$limit_range[1]), log10(cfg$limit_range[2])),
+         censored = complete < limit,
+         y = if_else(censored, limit, complete))
+lab <- sim |> select(id, month, y, limit, censored)
+lab |> summarise(visits = n(), censored_visits = sum(censored),
+                 fraction_censored = mean(censored))
+```
+
+`lab` contains only information available to the analyst. Both `y` and `limit` are on the log10 scale. For a censored result, `y` stores the reporting limit. Only the complete-data benchmark can access the hidden noisy value.
+
+## Observations across the cohort and within patients
+
+Lines show true curves. Downward triangles mark upper bounds at the sample-specific reporting limits. The cohort plot shows all patients together. Facet pages show up to twelve patients each.
+
+```{r}
+#| fig-width: 10
+#| fig-height: 7
+grid <- crossing(truth, month = seq(0, cfg$last_month, length.out = 151)) |>
+  mutate(mu = log10_curve(month, alpha, beta, b))
+observations <- function(ids, opacity) {
+  ggplot() +
+    geom_line(data = filter(grid, id %in% ids),
+              aes(month, mu, group = id), colour = "#346783", alpha = opacity) +
+    geom_point(data = filter(lab, id %in% ids),
+               aes(month, y, shape = censored, colour = censored), alpha = opacity) +
+    scale_shape_manual(values = c("FALSE" = 16, "TRUE" = 6),
+                       labels = c("FALSE" = "Detected", "TRUE" = "Upper limit")) +
+    scale_colour_manual(values = c("FALSE" = "#17516B", "TRUE" = "#A84116"),
+                        labels = c("FALSE" = "Detected", "TRUE" = "Upper limit")) +
+    labs(x = "Month", y = expression(log[10](rho)), shape = NULL, colour = NULL) +
+    theme(legend.position = "bottom")
+}
+observations(truth$id, 0.4)
+for (ids in split(truth$id, ceiling(seq_along(truth$id) / 12))) {
+  print(observations(ids, 0.9) + facet_wrap(vars(id), labeller = label_both))
+}
+```
+
+## Single-patient nonlinear Tobit model
+
+For a detected measurement we evaluate the Gaussian density on the log10 scale. For a censored measurement we evaluate its cumulative probability at the known log10 limit. We condition on each observed limit, which is independently generated. Modeling $\log(\alpha/\beta-1)$ enforces the rate ordering while allowing ratios beyond the simulation range.
+
+```{r}
+compile <- function(file) {
+  cmdstan_model(file.path("stan", file), include_paths = normalizePath("stan"))
+}
+single <- compile("single.stan")
+stan_data <- function(d) {
+  list(N = nrow(d), month = d$month, y = d$y, censored = as.integer(d$censored),
+       prior_center = cfg$prior_center, prior_sd = cfg$prior_sd,
+       sigma_scale = cfg$sigma_scale)
+}
+sample_model <- function(model, data, seed) {
+  model$sample(data = data, seed = seed, chains = cfg$chains,
+               parallel_chains = cfg$parallel_chains,
+               iter_warmup = cfg$warmup, iter_sampling = cfg$sampling,
+               adapt_delta = cfg$adapt_delta, refresh = 0)
+}
+first <- sample_model(single, stan_data(filter(lab, id == cfg$patient)), cfg$seed)
+pars <- c("alpha", "beta", "b")
+first$summary(variables = c(pars, "sigma"))
+first$diagnostic_summary()
+```
+
+The ribbon is a pointwise 90% credible interval for the underlying curve. The outer dashed lines are 90% posterior predictive bounds for a future noisy measurement before censoring.
+
+```{r}
+draws <- as_tibble(posterior::as_draws_matrix(first$draws(c(pars, "sigma"))))
+first_curve <- map_dfr(seq(0, cfg$last_month, length.out = 151), function(t) {
+  mu <- with(draws, log10_curve(t, alpha, beta, b))
+  pred <- rnorm(length(mu), mu, draws$sigma)
+  tibble(month = t, estimate = median(mu), lo = quantile(mu, 0.05),
+         hi = quantile(mu, 0.95), pred_lo = quantile(pred, 0.05),
+         pred_hi = quantile(pred, 0.95))
+})
+observations(cfg$patient, 1) +
+  geom_ribbon(data = first_curve, aes(month, ymin = lo, ymax = hi),
+              fill = "#D67D26", alpha = 0.18) +
+  geom_line(data = first_curve, aes(month, estimate), colour = "#AD5300") +
+  geom_line(data = first_curve, aes(month, pred_lo), linetype = 2) +
+  geom_line(data = first_curve, aes(month, pred_hi), linetype = 2) +
+  labs(title = paste("Patient", cfg$patient),
+       subtitle = "Blue: simulated truth. Orange: posterior median and 90% credible interval.")
+```
+
+## Four fits for parameter recovery
+
+The complete-data, detections-only and independent Tobit analyses use the same single-patient Stan program and priors. They differ only in the information supplied. The hierarchical Tobit model learns population centers and between-patient SDs for the three transformed curve parameters. It uses independent population effects and retains a separate residual SD for each patient, with the same prior as the single-patient model.
+
+```{r}
+#| label: comparison-helpers
+summarize_fit <- function(fit, method, ids, hierarchical = FALSE) {
+  s <- fit$summary(variables = pars)
+  if (hierarchical) {
+    s <- s |> extract(variable, c("parameter", "id"), "^([a-z]+)\\[([0-9]+)\\]$",
+                      convert = TRUE)
+  } else {
+    s <- s |> rename(parameter = variable) |> mutate(id = ids)
+  }
+  ds <- fit$diagnostic_summary()
+  diag <- fit$summary() |> filter(variable != "lp__")
+  s |> transmute(id, parameter, method, estimate = median, lo = q5, hi = q95,
+                 max_rhat = max(diag$rhat), min_ess_bulk = min(diag$ess_bulk),
+                 divergences = sum(ds$num_divergent),
+                 depth_hits = sum(ds$num_max_treedepth))
+}
+individual <- function(d, method) {
+  map_dfr(truth$id, function(j) {
+    fit <- if (method == "Independent Tobit" && j == cfg$patient) first else
+      sample_model(single, stan_data(filter(d, id == j)), cfg$seed + j)
+    summarize_fit(fit, method, j)
+  })
+}
+```
+
+### Complete noisy measurements (simulation benchmark)
+
+```{r}
+#| eval: !expr cfg$run_comparison
+oracle <- sim |> transmute(id, month, y = complete, censored = FALSE)
+full_est <- individual(oracle, "Complete data")
+```
+
+### Detected measurements only
+
+```{r}
+#| eval: !expr cfg$run_comparison
+det_est <- individual(filter(lab, !censored), "Detections only")
+```
+
+### Independent Tobit for each patient
+
+```{r}
+#| eval: !expr cfg$run_comparison
+ind_est <- individual(lab, "Independent Tobit")
+```
+
+### Hierarchical Tobit for the cohort
+
+```{r}
+#| eval: !expr cfg$run_comparison
+hier <- compile("hierarchical.stan")
+hier_data <- c(stan_data(lab), list(J = cfg$n, id = lab$id))
+pooled <- sample_model(hier, hier_data, cfg$seed)
+hier_est <- summarize_fit(pooled, "Hierarchical Tobit", truth$id, TRUE)
+```
+
+### Compare patient parameters with known truth
+
+```{r}
+#| eval: !expr cfg$run_comparison
+#| fig-width: 10
+#| fig-height: 8
+results <- bind_rows(full_est, det_est, ind_est, hier_est) |>
+  left_join(pivot_longer(truth, all_of(pars), names_to = "parameter",
+                        values_to = "actual"), by = c("id", "parameter"))
+results |>
+  summarise(bias = mean(estimate - actual), rmse = sqrt(mean((estimate - actual)^2)),
+            coverage90 = mean(lo <= actual & actual <= hi),
+            mean_width = mean(hi - lo), .by = c(parameter, method)) |>
+  arrange(parameter, method) |> knitr::kable(digits = 3)
+results |>
+  summarise(worst_rhat = max(max_rhat), lowest_bulk_ess = min(min_ess_bulk),
+            any_divergence = any(divergences > 0), any_depth_hit = any(depth_hits > 0),
+            .by = method) |> knitr::kable(digits = 3)
+ggplot(results, aes(actual, estimate)) +
+  geom_abline(slope = 1, intercept = 0, colour = "grey55") +
+  geom_linerange(aes(ymin = lo, ymax = hi), alpha = 0.5) +
+  geom_point(colour = "#17516B") +
+  facet_wrap(vars(parameter, method), scales = "free", ncol = 4) +
+  labs(x = "True patient parameter", y = "Posterior median and 90% credible interval")
+```
+
+## Interpreting recovery
+
+Compare complete-data and detections-only estimates to see the effect of discarding measurements below the limit. Compare detections-only and independent Tobit estimates to see what the known upper bounds contribute. The hierarchical comparison shows how estimates change when patients share information through a learned population distribution.
+
+The first visit is especially important for the fast rate. With $b=0.3$, $\beta=0.15$ and $\alpha=0.75$, the two components contribute equally at about 1.4 months, before the first scheduled measurement. A useful sensitivity analysis is to add an early post-treatment visit and compare recovery of $\alpha$. A baseline measurement alone cannot distinguish the rates. For late visits, inspect the proportion censored alongside recovery of $\beta$. A narrow trajectory ribbon can coexist with wide parameter intervals.
+
+Coverage here is a descriptive fraction across patients in one simulated cohort. To evaluate calibration across repeated experiments, repeat the entire simulation and fitting process with independent seeds and summarize by replicate. Inspect divergences, R-hat and effective sample sizes before interpreting recovery.
