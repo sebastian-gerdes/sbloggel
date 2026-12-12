@@ -14,3 +14,5 @@ model.pth
 .positai
 
 **/*.quarto_ipynb
+stan/
+*.Rdata

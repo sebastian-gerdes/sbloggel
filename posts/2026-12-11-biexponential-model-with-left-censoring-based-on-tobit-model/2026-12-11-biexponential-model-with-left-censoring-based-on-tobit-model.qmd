@@ -2,6 +2,12 @@
 title: Biexponential model with left censoring based on Tobit model
 date: 2026-12-11
 toc: true
+format:
+  html:
+    self-contained: true
+execute:
+  warning: true
+  message: true
 categories:
   - R
   - Bayes
@@ -13,11 +19,23 @@ Based on this ChatGPT conversation: [Link](https://chatgpt.com/share/6b0ea950-45
 
 ## Settings
 
-Render from the extracted folder with `quarto render biexponential.qmd`. The analysis requires R, tidyverse, posterior, cmdstanr and a working CmdStan C++ toolchain. The default render fits one patient. Set `run_comparison = TRUE` to fit all four methods to every patient. With 30 patients this requires 91 sampling runs in total, including the first fit. All fits use the same simulated cohort.
+Keep `single.stan`, `hierarchical.stan`, and `likelihood.stan` in the `stan/` directory beside this notebook. Rendering requires R, tidyverse, posterior, cmdstanr, and a working CmdStan C++ toolchain.
+
+The default smoke run fits one patient with two chains, each with 100 warmup iterations and 100 retained draws. For inference, set `sampling_mode <- "inference"` for four chains with 500 warmup iterations and 1,000 retained draws each. Set `cfg$run_comparison` to `TRUE` in the list below to fit all four methods to the same simulated cohort. With 30 patients, that requires 91 sampling runs in total. Set `quiet_stan <- FALSE` to show routine sampling progress.
 
 ```{r}
+#| label: settings
+
 library(tidyverse)
 library(cmdstanr)
+
+sampling_mode <- "smoke"
+quiet_stan <- TRUE
+
+sampling_settings <- list(
+  smoke = list(chains = 2L, parallel_chains = 2L, warmup = 100L, sampling = 100L),
+  inference = list(chains = 4L, parallel_chains = 4L, warmup = 500L, sampling = 1000L)
+)
 
 cfg <- list(
   seed = 907L, n = 30L, patient = 1L, run_comparison = FALSE,
@@ -29,9 +47,22 @@ cfg <- list(
   # Fit priors are independent of the editable simulation parameters
   prior_center = c(log(0.12), log(4), qlogis(0.30)),
   prior_sd = c(0.8, 0.9, 1.0), sigma_scale = 0.35,
-  chains = 4L, parallel_chains = 4L, warmup = 500L, sampling = 1000L,
   adapt_delta = 0.95
 )
+
+stopifnot(sampling_mode %in% names(sampling_settings))
+sampler <- sampling_settings[[sampling_mode]]
+
+stan_files <- c(
+  single = "stan/single.stan",
+  hierarchical = "stan/hierarchical.stan",
+  likelihood = "stan/likelihood.stan"
+)
+missing_stan <- stan_files[!file.exists(stan_files)]
+if (length(missing_stan)) {
+  stop("Missing Stan files: ", paste(missing_stan, collapse = ", "), call. = FALSE)
+}
+
 stopifnot(cfg$n >= 1, cfg$patient %in% seq_len(cfg$n),
           cfg$step > 0, cfg$first_month > 0, cfg$last_month >= cfg$first_month,
           0 < cfg$b_range[1], cfg$b_range[2] < 1, diff(cfg$b_range) > 0,
@@ -51,6 +82,8 @@ This curve is the conditional median measurement on the original scale.
 A measured baseline, if enabled, has the same noise as any visit. Its latent value is exactly one and carries no direct information about the three curve parameters.
 
 ```{r}
+#| label: simulate-cohort
+
 r_ratio <- function(n, limits, mode) {
   lo <- limits[1]
   hi <- limits[2]
@@ -95,6 +128,7 @@ lab |> summarise(visits = n(), censored_visits = sum(censored),
 Lines show true curves. Downward triangles mark upper bounds at the sample-specific reporting limits. The cohort plot shows all patients together. Facet pages show up to twelve patients each.
 
 ```{r}
+#| label: plot-cohort-observations
 #| fig-width: 10
 #| fig-height: 7
 grid <- crossing(truth, month = seq(0, cfg$last_month, length.out = 151)) |>
@@ -123,20 +157,38 @@ for (ids in split(truth$id, ceiling(seq_along(truth$id) / 12))) {
 For a detected measurement we evaluate the Gaussian density on the log10 scale. For a censored measurement we evaluate its cumulative probability at the known log10 limit. We condition on each observed limit, which is independently generated. Modeling $\log(\alpha/\beta-1)$ enforces the rate ordering while allowing ratios beyond the simulation range.
 
 ```{r}
-compile <- function(file) {
-  cmdstan_model(file.path("stan", file), include_paths = normalizePath("stan"))
+#| label: show-stan-source
+#| echo: false
+#| output: asis
+
+for (file in stan_files) {
+  cat(
+    "\n<details>",
+    paste0("<summary>", basename(file), "</summary>"),
+    "", "```stan", readLines(file), "```", "", "</details>", "",
+    sep = "\n"
+  )
 }
-single <- compile("single.stan")
+```
+
+```{r}
+#| label: fit-single-patient
+
+single <- cmdstan_model(stan_files[["single"]], include_paths = normalizePath("stan"))
 stan_data <- function(d) {
   list(N = nrow(d), month = d$month, y = d$y, censored = as.integer(d$censored),
        prior_center = cfg$prior_center, prior_sd = cfg$prior_sd,
        sigma_scale = cfg$sigma_scale)
 }
 sample_model <- function(model, data, seed) {
-  model$sample(data = data, seed = seed, chains = cfg$chains,
-               parallel_chains = cfg$parallel_chains,
-               iter_warmup = cfg$warmup, iter_sampling = cfg$sampling,
-               adapt_delta = cfg$adapt_delta, refresh = 0)
+  model$sample(
+    data = data, seed = seed, chains = sampler$chains,
+    parallel_chains = sampler$parallel_chains,
+    iter_warmup = sampler$warmup, iter_sampling = sampler$sampling,
+    adapt_delta = cfg$adapt_delta,
+    refresh = if (quiet_stan) 0L else NULL,
+    show_messages = !quiet_stan
+  )
 }
 first <- sample_model(single, stan_data(filter(lab, id == cfg$patient)), cfg$seed)
 pars <- c("alpha", "beta", "b")
@@ -147,6 +199,8 @@ first$diagnostic_summary()
 The ribbon is a pointwise 90% credible interval for the underlying curve. The outer dashed lines are 90% posterior predictive bounds for a future noisy measurement before censoring.
 
 ```{r}
+#| label: plot-single-patient-predictions
+
 draws <- as_tibble(posterior::as_draws_matrix(first$draws(c(pars, "sigma"))))
 first_curve <- map_dfr(seq(0, cfg$last_month, length.out = 151), function(t) {
   mu <- with(draws, log10_curve(t, alpha, beta, b))
@@ -197,31 +251,27 @@ individual <- function(d, method) {
 
 ### Complete noisy measurements (simulation benchmark)
 
-```{r}
-#| eval: !expr cfg$run_comparison
+```{r fit-complete-data, eval=cfg$run_comparison}
 oracle <- sim |> transmute(id, month, y = complete, censored = FALSE)
 full_est <- individual(oracle, "Complete data")
 ```
 
 ### Detected measurements only
 
-```{r}
-#| eval: !expr cfg$run_comparison
+```{r fit-detections-only, eval=cfg$run_comparison}
 det_est <- individual(filter(lab, !censored), "Detections only")
 ```
 
 ### Independent Tobit for each patient
 
-```{r}
-#| eval: !expr cfg$run_comparison
+```{r fit-independent-tobit, eval=cfg$run_comparison}
 ind_est <- individual(lab, "Independent Tobit")
 ```
 
 ### Hierarchical Tobit for the cohort
 
-```{r}
-#| eval: !expr cfg$run_comparison
-hier <- compile("hierarchical.stan")
+```{r fit-hierarchical-tobit, eval=cfg$run_comparison}
+hier <- cmdstan_model(stan_files[["hierarchical"]], include_paths = normalizePath("stan"))
 hier_data <- c(stan_data(lab), list(J = cfg$n, id = lab$id))
 pooled <- sample_model(hier, hier_data, cfg$seed)
 hier_est <- summarize_fit(pooled, "Hierarchical Tobit", truth$id, TRUE)
@@ -229,8 +279,7 @@ hier_est <- summarize_fit(pooled, "Hierarchical Tobit", truth$id, TRUE)
 
 ### Compare patient parameters with known truth
 
-```{r}
-#| eval: !expr cfg$run_comparison
+```{r compare-parameter-recovery, eval=cfg$run_comparison}
 #| fig-width: 10
 #| fig-height: 8
 results <- bind_rows(full_est, det_est, ind_est, hier_est) |>
@@ -260,3 +309,21 @@ Compare complete-data and detections-only estimates to see the effect of discard
 The first visit is especially important for the fast rate. With $b=0.3$, $\beta=0.15$ and $\alpha=0.75$, the two components contribute equally at about 1.4 months, before the first scheduled measurement. A useful sensitivity analysis is to add an early post-treatment visit and compare recovery of $\alpha$. A baseline measurement alone cannot distinguish the rates. For late visits, inspect the proportion censored alongside recovery of $\beta$. A narrow trajectory ribbon can coexist with wide parameter intervals.
 
 Coverage here is a descriptive fraction across patients in one simulated cohort. To evaluate calibration across repeated experiments, repeat the entire simulation and fitting process with independent seeds and summarize by replicate. Inspect divergences, R-hat and effective sample sizes before interpreting recovery.
+
+The final chunk saves the R workspace as an `.Rdata` file with the same basename as this notebook.
+
+```{r}
+#| label: save-workspace
+#| cache: false
+
+# Read the draws and diagnostics before CmdStan's temporary CSV files disappear.
+invisible(first$draws())
+invisible(first$sampler_diagnostics())
+if (cfg$run_comparison) {
+  invisible(pooled$draws())
+  invisible(pooled$sampler_diagnostics())
+}
+
+workspace_file <- paste0(tools::file_path_sans_ext(knitr::current_input()), ".Rdata")
+save.image(file = workspace_file)
+```
